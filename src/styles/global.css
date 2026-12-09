@@ -1,0 +1,204 @@
+@import 'tailwindcss';
+/* Lenis base styles (required by Lenis for correct smooth-scroll behaviour). */
+@import 'lenis/dist/lenis.css';
+
+/* ==========================================================================
+   LUMEN LANE: "Quiet Light" design tokens
+   --------------------------------------------------------------------------
+   Every token below becomes a Tailwind utility (bg-paper, text-display,
+   py-section, ease-out-expo, …) AND a runtime CSS variable (var(--color-ink)).
+   Keep this file the single source of truth for the visual system.
+   Animation timing for GSAP lives in src/lib/motion.ts and mirrors the
+   easing values here.
+   ========================================================================== */
+
+@theme {
+  /* ---- Colour ------------------------------------------------------------
+     Clear Tailwind's default palette so only brand colours can be used.
+     Contrast ratios (WCAG) are noted against the background they're used on. */
+  --color-*: initial;
+  --color-paper: #f6f1ea; /* page background */
+  --color-linen: #ece4d8; /* alternate sections, cards */
+  --color-ink: #1c1a17; /* text, dark sections, primary button: 15.5:1 on paper */
+  --color-stone: #6b635a; /* secondary text: 5.3:1 on paper, 4.7:1 on linen */
+  --color-clay: #8e4f33; /* accent, links, focus ring: 5.6:1 on paper */
+  --color-clay-soft: #d9a07e; /* accent on dark: 7.7:1 on ink */
+  --color-mist: #b9afa3; /* secondary text on dark: 8.0:1 on ink */
+  --color-error: #a3302a; /* form errors: 6.2:1 on paper */
+  --color-success: #3f6b47; /* form success state: 5.5:1 on paper */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-line: rgb(28 26 23 / 0.14); /* hairlines on light */
+  --color-line-dark: rgb(246 241 234 / 0.16); /* hairlines on dark */
+
+  /* ---- Type scale ----------------------------------------------------------
+     Fluid sizes scale smoothly between ~375px and ~1440px viewports.
+     Each size carries its own line-height and letter-spacing. */
+  --text-display-xl: clamp(3.25rem, 1.6rem + 7.2vw, 9.5rem);
+  --text-display-xl--line-height: 0.9;
+  --text-display-xl--letter-spacing: -0.03em;
+
+  --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 6.25rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.02em;
+
+  --text-headline: clamp(2rem, 1.4rem + 2.4vw, 3.75rem);
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.01em;
+
+  --text-title: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  --text-title--line-height: 1.2;
+
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.65;
+
+  --text-body: 1rem;
+  --text-body--line-height: 1.65;
+
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.55;
+
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.18em;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* ---- Spacing ---------------------------------------------------------------
+     Tailwind's base unit (--spacing) is 4px, so p-1 = 4px, p-4 = 16px, p-24 = 96px…
+     Named values cover the editorial rhythm. */
+  --spacing: 0.25rem;
+  --spacing-section: clamp(5rem, 3rem + 8vw, 10rem); /* vertical section padding */
+  --spacing-gutter: clamp(1.25rem, 0.5rem + 3vw, 3rem); /* page side padding + grid gap */
+
+  /* ---- Layout ---- */
+  --container-site: 90rem; /* max content width (1440px) */
+  --container-prose: 34rem; /* comfortable reading measure */
+
+  /* ---- Shape ---- */
+  --radius-sm: 2px;
+  --radius-pill: 999px;
+
+  /* ---- Elevation ---- */
+  --shadow-soft: 0 30px 60px -30px rgb(28 26 23 / 0.35);
+  --shadow-lift: 0 18px 40px -20px rgb(28 26 23 / 0.4);
+
+  /* ---- Motion (CSS side; GSAP mirrors these in src/lib/motion.ts) ---- */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1); /* reveals, hovers */
+  --ease-in-out-quart: cubic-bezier(0.65, 0, 0.35, 1); /* wipes, page transitions */
+
+  --animate-fade-in: fade-in 0.8s var(--ease-out-expo) both;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Fonts come from the Astro Fonts API (astro.config.mjs). `inline` makes the
+   utilities use the variable directly, as the Astro + Tailwind docs advise. */
+@theme inline {
+  --font-serif: var(--font-instrument-serif);
+  --font-sans: var(--font-manrope);
+}
+
+/* Motion durations: used by CSS transitions as var(--duration-*). */
+:root {
+  --duration-fast: 200ms;
+  --duration-base: 400ms;
+  --duration-slow: 800ms;
+  --duration-reveal: 1200ms;
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Keep anchor targets clear of the sticky header (WCAG 2.4.11). */
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    @apply bg-paper font-sans text-body text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif font-regular text-balance;
+  }
+
+  /* SplitText measures natural line breaks; balance would fight it. */
+  [data-reveal='lines'] {
+    text-wrap: wrap;
+  }
+
+  /* Reveal targets start hidden ONLY when JS is running (html.js, set by an
+     inline script in <head>) so there's no flash before GSAP takes over.
+     If the motion script fails to load, html.motion-failed shows everything.
+     Without JS, nothing is ever hidden. */
+  html.js:not(.motion-failed) [data-reveal] {
+    visibility: hidden;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    @apply bg-clay text-paper;
+  }
+
+  /* Visible, consistent keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-clay);
+    outline-offset: 3px;
+  }
+
+  /* Reduced motion: kill CSS transitions/animations site-wide.
+     GSAP animations are handled separately via gsap.matchMedia(). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   SMALL SHARED UTILITIES
+   ========================================================================== */
+
+/* Centered page container with fluid side padding. */
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-site);
+  padding-inline: var(--spacing-gutter);
+}
+
+/* Uppercase micro-label ("(02) PORTFOLIO"). */
+@utility label {
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+  text-transform: uppercase;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Warm tonal grade so mixed stock photography reads as one photographer. */
+@utility photo-grade {
+  filter: sepia(0.12) saturate(0.88) contrast(1.02);
+}

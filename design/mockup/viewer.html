@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen Lane — Mockup viewer (desktop + mobile)</title>
+<style>
+body{margin:0;background:#2a2723;color:#F6F1EA;font:500 14px/1.5 system-ui,sans-serif}
+header{padding:20px 32px;display:flex;justify-content:space-between;align-items:center}
+header b{font:400 26px Georgia,serif}
+.stage{display:flex;gap:40px;padding:0 32px 40px;align-items:flex-start}
+.desk{flex:1;min-width:0}
+.desk .frame{width:100%;aspect-ratio:1440/900;overflow:hidden;border-radius:10px;background:#000;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.desk iframe{width:1440px;height:900px;border:0;transform-origin:0 0;position:absolute;top:0;left:0}
+.phone{flex:none;width:390px}
+.phone .frame{width:390px;height:844px;border-radius:48px;border:10px solid #111;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);background:#000}
+.phone iframe{width:100%;height:100%;border:0}
+p.cap{opacity:.7;margin:10px 0 0}
+@media(max-width:1100px){.stage{flex-direction:column}.phone{align-self:center}}
+</style></head><body>
+<header><b>Lumen Lane · “Quiet Light” mockup</b><span>Scroll inside each frame · <a style="color:#D9A07E" href="index.html">Open full page ↗</a></span></header>
+<div class="stage">
+  <div class="desk"><div class="frame" id="df"><iframe src="index.html" title="Desktop mockup 1440px"></iframe></div><p class="cap">Desktop · 1440 × 900</p></div>
+  <div class="phone"><div class="frame"><iframe src="index.html" title="Mobile mockup 390px"></iframe></div><p class="cap">Mobile · 390 × 844</p></div>
+</div>
+<script>
+const f=document.getElementById('df'),i=f.querySelector('iframe');
+const fit=()=>i.style.transform=`scale(${f.clientWidth/1440})`;fit();addEventListener('resize',fit);
+</script>
+</body></html>

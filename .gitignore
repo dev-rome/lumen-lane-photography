@@ -1,0 +1,34 @@
+# build output
+dist/
+# Astro generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# caches
+.eslintcache
+.cache/
+
+# environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Netlify local folder (created by the Netlify CLI)
+.netlify/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Local Claude Code settings
+.claude/settings.local.json

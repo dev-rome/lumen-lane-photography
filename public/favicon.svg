@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Lumen Lane monogram: ink tile, paper "L", clay italic "L" -->
+  <rect width="32" height="32" rx="6" fill="#1c1a17"/>
+  <text x="5" y="24" font-family="Georgia, 'Times New Roman', serif" font-size="21" fill="#f6f1ea">L</text>
+  <text x="15" y="24" font-family="Georgia, 'Times New Roman', serif" font-size="21" font-style="italic" fill="#d9a07e">L</text>
+</svg>

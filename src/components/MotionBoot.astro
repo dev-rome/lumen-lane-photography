@@ -1,0 +1,25 @@
+---
+/**
+ * Boots the shared motion system. Place once in the <head> of the base layout.
+ *
+ * 1. Inline script (runs before first paint): adds `js` to <html> so CSS can
+ *    pre-hide [data-reveal] elements, and sets a safety timer: if the motion
+ *    module hasn't started within 3s, `motion-failed` reveals everything.
+ * 2. Module script (bundled by Astro, deferred): starts Lenis + reveals.
+ */
+---
+
+<script is:inline>
+  (function () {
+    const root = document.documentElement;
+    root.classList.add('js');
+    setTimeout(function () {
+      if (!root.classList.contains('motion-ready')) root.classList.add('motion-failed');
+    }, 3000);
+  })();
+</script>
+
+<script>
+  import { initMotion } from '../scripts/motion';
+  initMotion();
+</script>

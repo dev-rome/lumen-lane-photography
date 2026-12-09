@@ -1,0 +1,59 @@
+---
+/**
+ * Base page shell used by every page.
+ * - <head>: charset/viewport first, then fonts (preloaded), SEO + social
+ *   meta, icons, and the motion boot script.
+ * - <body>: skip link (first focusable element) and the page content slot.
+ */
+import { Font } from 'astro:assets';
+import SEO from '../components/SEO.astro';
+import MotionBoot from '../components/MotionBoot.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+}
+
+const seo = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Self-hosted fonts (Astro Fonts API). Preload the two faces used above
+         the fold: serif for the hero headline, sans for body text. -->
+    <Font cssVariable="--font-instrument-serif" preload />
+    <Font cssVariable="--font-manrope" preload />
+
+    <SEO {...seo} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#1c1a17" />
+    <meta name="color-scheme" content="light" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Page-specific head content (e.g. hero image preload). -->
+    <slot name="head" />
+
+    <MotionBoot />
+  </head>
+  <body>
+    <a
+      href="#main"
+      class="sr-only z-100 rounded-pill bg-ink text-small font-semibold text-paper focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:inline-flex focus:min-h-12 focus:items-center focus:px-6"
+    >
+      Skip to content
+    </a>
+    <slot />
+  </body>
+</html>
