@@ -10,8 +10,11 @@ import { gsap, ScrollTrigger } from './gsap';
 
 let lenis: Lenis | null = null;
 
-/** Height of the sticky header, so anchor jumps don't hide headings under it. */
-const ANCHOR_OFFSET = -96;
+/*
+ * Header offset for anchor jumps comes from CSS `scroll-padding-top` on <html>
+ * (global.css). Lenis reads it automatically, and native scrolling uses it
+ * too, so there is one source of truth and no extra JS offset here.
+ */
 
 function tick(time: number): void {
   // GSAP's ticker gives seconds; Lenis expects milliseconds.
@@ -24,7 +27,7 @@ export function startSmoothScroll(): () => void {
 
   lenis = new Lenis({
     lerp: 0.1, // smoothing amount: lower = floatier
-    anchors: { offset: ANCHOR_OFFSET }, // smooth-scroll in-page #links
+    anchors: true, // smooth-scroll in-page #links (offset via scroll-padding-top)
     allowNestedScroll: true, // let scrollable panels (lightbox, menu) scroll natively
     stopInertiaOnNavigate: true,
   });
@@ -60,7 +63,7 @@ export function lockScroll(locked: boolean): void {
 /** Scroll to an element or position, smooth when allowed, instant otherwise. */
 export function scrollToTarget(target: string | HTMLElement | number): void {
   if (lenis) {
-    lenis.scrollTo(target, { offset: ANCHOR_OFFSET });
+    lenis.scrollTo(target);
     return;
   }
   const el = typeof target === 'string' ? document.querySelector(target) : target;
