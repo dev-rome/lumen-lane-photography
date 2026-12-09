@@ -11,11 +11,11 @@ export const site = {
   description:
     'Warm, natural wedding, portrait, family and event photography by Ava Lane. 10+ years and 300+ weddings, traveling within 100 miles.',
 
-  // TODO: replace with the real city/state once confirmed.
+  // Sample location for the demo site (the client said any state is fine).
   location: {
-    city: '[Your City]',
-    region: '[State]',
-    label: '[Your City, State]',
+    city: 'Asheville',
+    region: 'NC',
+    label: 'Asheville, NC',
   },
   travelRadiusMiles: 100,
 
