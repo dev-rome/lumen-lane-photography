@@ -1,0 +1,150 @@
+---
+/**
+ * How it works: four steps from first message to finished gallery.
+ *
+ * Layout:
+ * - Desktop (lg+): four columns joined by a horizontal line through the
+ *   numbered circles (as in the mockup).
+ * - Phones and tablets: a vertical timeline, circle on the left and text on
+ *   the right, joined by a vertical line. (The mockup drops the line below
+ *   desktop; keeping it makes the sequence clear at every size.)
+ *
+ * Accessibility:
+ * - An ordered list named by the section heading, so screen readers announce
+ *   "list, 4 items" and each step in order. role="list" keeps the list
+ *   semantics in Safari/VoiceOver, which drops them when markers are hidden.
+ * - The "01–04" circles are decorative (aria-hidden); the list already
+ *   numbers the steps.
+ *
+ * Motion:
+ * - Steps fade up in a stagger (shared reveal).
+ * - A clay line draws through the steps as you scroll (scrubbed to the
+ *   scrollbar) and each circle gains a clay ring as the line reaches it.
+ * - Reduced motion: the line and rings are simply shown, complete.
+ */
+const steps = [
+  {
+    title: 'Inquire',
+    text: 'Tell me about your day or session. I reply within 24 hours with availability.',
+  },
+  {
+    title: 'Plan your session',
+    text: 'A relaxed call to plan locations, timing and the moments that matter most.',
+  },
+  {
+    title: 'Photo day',
+    text: 'I guide gently, keep things fun, and catch the real moments in between.',
+  },
+  {
+    title: 'Gallery delivery',
+    text: 'Your edited photos arrive in a private online gallery, ready to share and print.',
+  },
+];
+
+// Line segment from one circle's centre to the next one's centre.
+// Circle is 5.2rem, so its centre is 2.6rem in. Row gap below lg is 3rem.
+const segment = [
+  'absolute top-[2.6rem] left-[2.6rem] w-px bottom-[-5.6rem]',
+  'lg:bottom-auto lg:h-px lg:w-auto lg:right-[calc(-1*var(--spacing-gutter)-2.6rem)]',
+];
+---
+
+<section
+  id="process"
+  aria-labelledby="process-title"
+  class="overflow-x-clip bg-linen py-section"
+  data-process
+>
+  <div class="wrap">
+    <div class="mb-16 lg:mb-24">
+      <p
+        class="label mb-6 flex items-center gap-3 text-stone before:h-px before:w-8 before:bg-current"
+        data-reveal="fade"
+      >
+        <span aria-hidden="true">(05)</span> How it works
+      </p>
+      <h2 id="process-title" class="text-display" data-reveal="lines">
+        Easy from <em class="text-clay">hello</em> to gallery
+      </h2>
+    </div>
+
+    <ol
+      role="list"
+      aria-labelledby="process-title"
+      class="grid gap-y-12 lg:grid-cols-4 lg:gap-x-gutter"
+      data-steps
+    >
+      {steps.map((step, i) => (
+        <li
+          class="relative grid grid-cols-[5.2rem_1fr] gap-x-6 lg:block"
+          data-reveal="fade"
+          data-reveal-delay={String(i * 0.1)}
+        >
+          {i < steps.length - 1 && (
+            <>
+              <span aria-hidden="true" class:list={[segment, 'bg-line']} />
+              <span
+                aria-hidden="true"
+                class:list={[segment, 'origin-top-left bg-clay']}
+                data-step-line
+              />
+            </>
+          )}
+
+          <span
+            aria-hidden="true"
+            class="relative z-10 flex size-[5.2rem] items-center justify-center rounded-full border border-line bg-paper font-serif text-[2rem] text-clay italic"
+          >
+            {String(i + 1).padStart(2, '0')}
+            <span class="absolute -inset-px rounded-full border border-clay" data-step-ring />
+          </span>
+
+          <div class="self-center lg:mt-6">
+            <h3 class="mb-2 text-title">{step.title}</h3>
+            <p class="max-w-[18rem] text-small text-stone">{step.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+
+  // One scrubbed timeline: ring 1 appears, line 1 draws, ring 2 appears, …
+  // `scale` (not scaleX/scaleY) draws the line in either orientation: the
+  // thin axis grows from 0 to 1px, which is invisible. Transform + opacity only.
+  onMotion(({ gsap, reduceMotion }) => {
+    const list = document.querySelector<HTMLElement>('[data-process] [data-steps]');
+    if (!list || reduceMotion) return; // complete line and rings are the default
+
+    const horizontal = () => window.matchMedia('(min-width: 64rem)').matches;
+    const lines = list.querySelectorAll('[data-step-line]');
+    const rings = list.querySelectorAll('[data-step-ring]');
+
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: {
+        trigger: list,
+        // Desktop: the steps are one short row, so stretch the drawing over
+        // more scrolling. Stacked: the line tip follows a point ~60% down the
+        // screen. Functions are re-read when the layout changes.
+        start: () => (horizontal() ? 'clamp(top 75%)' : 'clamp(top 65%)'),
+        end: () => (horizontal() ? 'clamp(bottom 30%)' : 'clamp(bottom 60%)'),
+        invalidateOnRefresh: true,
+        scrub: 0.6, // short smoothing so the line trails the scrollbar softly
+      },
+    });
+
+    rings.forEach((ring, i) => {
+      tl.fromTo(
+        ring,
+        { opacity: 0, scale: 0.7 },
+        { opacity: 1, scale: 1, duration: 0.3, ease: 'power2.out' },
+        i === 0 ? 0 : '>',
+      );
+      if (lines[i]) tl.fromTo(lines[i], { scale: 0 }, { scale: 1, duration: 1 }, '>');
+    });
+  });
+</script>
