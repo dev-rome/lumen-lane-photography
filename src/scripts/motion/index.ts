@@ -73,8 +73,13 @@ function delayOf(el: Element): number {
 }
 
 function setupReveals({ reduceMotion }: MotionContext): void {
+  // clamp() keeps the start within the page's scroll range, so elements near
+  // the very bottom (e.g. the footer) still reveal even though they can never
+  // scroll up to the 85% line.
   const trigger = (el: Element) =>
-    el.closest('[data-reveal-load]') ? undefined : { trigger: el, start: 'top 85%', once: true };
+    el.closest('[data-reveal-load]')
+      ? undefined
+      : { trigger: el, start: 'clamp(top 85%)', once: true };
 
   // ---- Lines ----
   gsap.utils.toArray<HTMLElement>('[data-reveal="lines"]').forEach((el) => {
