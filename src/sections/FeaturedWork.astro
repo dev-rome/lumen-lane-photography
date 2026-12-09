@@ -1,0 +1,195 @@
+---
+/**
+ * Featured work: a short statement and three hand-picked photos in a staggered
+ * editorial layout, with a large outlined phrase drifting behind them.
+ *
+ * Accessibility:
+ * - The section is named by a real <h2> ("Selected work"). The mockup pointed
+ *   aria-labelledby at the statement paragraph, which isn't a heading, so
+ *   screen-reader users couldn't jump to it by heading.
+ * - Big numbers and the outlined phrase are decoration (aria-hidden).
+ * - Each photo is a <figure> with alt text describing the photo and a
+ *   <figcaption> naming the story.
+ *
+ * Performance: photos are below the fold, so they lazy-load (Astro's default)
+ * with `sizes` matched to the layout, so phones download small files.
+ *
+ * Motion (all via the shared reveal system unless noted):
+ * - Statement lines rise from behind a mask; label and captions fade up.
+ * - Each photo frame wipes open upward (clip-path) while the photo settles
+ *   from a slight zoom.
+ * - Scroll-linked (this file): each photo drifts slightly inside its frame
+ *   (parallax) and the outlined phrase slides sideways.
+ * - Reduced motion: no wipes, zoom or drift; everything simply fades in.
+ */
+import { Picture } from 'astro:assets';
+import { photos, type Photo } from '../data/photos';
+
+interface Feature {
+  photo: Photo;
+  title: string;
+  meta: string;
+  /** Layout classes for the <figure> (mobile first, 12 columns from lg). */
+  layout: string;
+  /** Frame shape. */
+  aspect: string;
+  sizes: string;
+  widths: number[];
+}
+
+const features: Feature[] = [
+  {
+    photo: photos.featuredBride,
+    title: 'Emma & James',
+    meta: 'Wedding · Hillside Estate',
+    layout: 'w-[88%] lg:col-span-7 lg:w-full',
+    aspect: 'aspect-[4/5]',
+    sizes: '(min-width: 64rem) min(55vw, 48rem), 88vw',
+    widths: [480, 720, 960, 1200, 1400],
+  },
+  {
+    photo: photos.featuredFamily,
+    title: 'The Rivera Family',
+    meta: 'Family · Last light',
+    layout: 'w-[72%] justify-self-end lg:col-span-4 lg:col-start-9 lg:mt-32 lg:w-full',
+    aspect: 'aspect-[3/4]',
+    sizes: '(min-width: 64rem) min(31vw, 27rem), 72vw',
+    widths: [360, 540, 720, 960],
+  },
+  {
+    photo: photos.featuredDance,
+    title: 'Nora & Sam',
+    meta: 'Reception · Dance floor',
+    layout: 'w-full lg:col-span-8 lg:col-start-3',
+    aspect: 'aspect-[16/10]',
+    sizes: '(min-width: 64rem) min(63vw, 55rem), 100vw',
+    widths: [640, 960, 1280, 1600, 1800],
+  },
+];
+---
+
+<section id="work" aria-labelledby="work-title" class="overflow-x-clip py-section" data-featured>
+  <div class="wrap">
+    <!-- Intro -->
+    <div class="mb-16 grid gap-x-gutter gap-y-6 lg:mb-24 lg:grid-cols-12">
+      <h2
+        id="work-title"
+        class="label pt-[0.9rem] font-sans font-semibold text-stone lg:col-span-3"
+        data-reveal="fade"
+      >
+        <span aria-hidden="true">(01) </span>Selected work
+      </h2>
+      <p class="font-serif text-headline lg:col-span-9" data-reveal="lines">
+        I photograph the in-between: the nervous laugh, the held hand, the light falling just right.{' '}
+        <em class="text-clay">Real moments, beautifully kept.</em>
+      </p>
+    </div>
+
+    <!-- Photos -->
+    <div class="relative isolate grid gap-y-16 lg:grid-cols-12 lg:gap-x-gutter">
+      <p
+        class="ghost-word pointer-events-none absolute top-[46%] left-1/2 -z-10 -translate-1/2 font-serif leading-[0.8] tracking-[-0.04em] whitespace-nowrap"
+        aria-hidden="true"
+      >
+        <!-- Inner span moves; the <p> keeps its CSS centring (GSAP would
+             otherwise take over the translate and lose the -50%). -->
+        <span class="block" data-ghost>
+          Light, kept.
+        </span>
+      </p>
+
+      {features.map((item, i) => (
+        <figure class:list={['relative', item.layout]}>
+          <span
+            class="absolute -top-[0.6em] -right-[0.2em] z-10 font-serif text-[clamp(4rem,8vw,8rem)] leading-none text-clay italic"
+            aria-hidden="true"
+            data-reveal="fade"
+            data-reveal-delay="0.3"
+          >
+            {String(i + 1).padStart(2, '0')}
+          </span>
+
+          <div class:list={['relative overflow-hidden bg-linen', item.aspect]} data-reveal="image">
+            {/* Taller than the frame so it can drift without showing edges. */}
+            <div class="absolute inset-x-0 -top-[8%] h-[116%]" data-parallax>
+              <Picture
+                src={item.photo.src}
+                alt={item.photo.alt}
+                width={item.photo.width}
+                height={item.photo.height}
+                formats={['avif', 'webp']}
+                fallbackFormat="jpg"
+                widths={item.widths}
+                sizes={item.sizes}
+                pictureAttributes={{ class: 'block size-full' }}
+                class="photo-grade size-full object-cover"
+              />
+            </div>
+          </div>
+
+          <figcaption
+            class="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"
+            data-reveal="fade"
+            data-reveal-delay="0.2"
+          >
+            <span class="font-serif text-title">{item.title}</span>
+            <span class="text-small text-stone">{item.meta}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Outlined display text, barely there: decoration only. */
+  .ghost-word {
+    font-size: clamp(6rem, 19vw, 20rem);
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(28 26 23 / 0.13);
+  }
+</style>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+  import { distance } from '../lib/motion';
+
+  // Scroll-linked depth. Transform only, scrubbed to the scrollbar so it
+  // reverses when scrolling back up. Skipped entirely for reduced motion.
+  onMotion(({ gsap, reduceMotion }) => {
+    if (reduceMotion) return;
+    const section = document.querySelector<HTMLElement>('[data-featured]');
+    if (!section) return;
+
+    // Each photo drifts inside its frame. The layer is 116% of the frame,
+    // so ±6% of the layer (~7% of the frame) never reveals an edge.
+    const shift = distance.parallax / 2;
+    section.querySelectorAll<HTMLElement>('[data-parallax]').forEach((layer) => {
+      gsap.fromTo(
+        layer,
+        { yPercent: -shift },
+        {
+          yPercent: shift,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: layer.parentElement,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        },
+      );
+    });
+
+    // The outlined phrase slides sideways across the section.
+    gsap.fromTo(
+      '[data-ghost]',
+      { xPercent: 8 },
+      {
+        xPercent: -8,
+        ease: 'none',
+        scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true },
+      },
+    );
+  });
+</script>

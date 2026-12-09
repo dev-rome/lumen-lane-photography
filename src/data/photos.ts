@@ -16,13 +16,29 @@ export interface Photo {
   height: number;
 }
 
-/** Build an Unsplash URL. Pass `height` to crop to an exact size (faces kept). */
-function unsplash(id: string, width: number, height?: number): string {
+/** Where to centre a crop, as fractions of the original (0–1). */
+interface Focus {
+  x: number;
+  y: number;
+}
+
+/**
+ * Build an Unsplash URL. Pass `height` to crop to an exact size. The crop is
+ * centred on faces, or on `focus` when faces aren't the subject (e.g. a
+ * portrait photo cropped to a wide frame).
+ */
+function unsplash(id: string, width: number, height?: number, focus?: Focus): string {
   const params = new URLSearchParams({ fm: 'jpg', q: '82', w: String(width) });
   if (height) {
     params.set('h', String(height));
     params.set('fit', 'crop');
-    params.set('crop', 'faces');
+    if (focus) {
+      params.set('crop', 'focalpoint');
+      params.set('fp-x', String(focus.x));
+      params.set('fp-y', String(focus.y));
+    } else {
+      params.set('crop', 'faces');
+    }
   }
   return `https://images.unsplash.com/photo-${id}?${params}`;
 }
@@ -39,6 +55,27 @@ export const photos = {
     src: unsplash('1654994088609-ffd4c1d2b605', 900, 1125),
     alt: 'A groom rests his head against his bride’s as her veil drifts in the breeze',
     width: 900,
+    height: 1125,
+  },
+
+  // ---- Featured work (originals are all 2:3 portrait) ----
+  featuredBride: {
+    src: unsplash('1608245536505-9bab008d00d3', 1400, 1750),
+    alt: 'A smiling bride in an off-the-shoulder lace gown holds a bouquet of blush roses beside an arched window',
+    width: 1400,
+    height: 1750,
+  },
+  featuredFamily: {
+    src: unsplash('1602255680702-c47261041a97', 960, 1280),
+    alt: 'A father lifts his young daughter into the dusk sky while her mother hugs him in a field of tall grass',
+    width: 960,
+    height: 1280,
+  },
+  featuredDance: {
+    // Cropped to a wide frame: raised arm, guests and string lights stay in.
+    src: unsplash('1648154164366-d067faecdc51', 1800, 1125, { x: 0.5, y: 0.44 }),
+    alt: 'A bride raises her arm on a crowded dance floor as guests dance beneath strings of warm lights',
+    width: 1800,
     height: 1125,
   },
 } satisfies Record<string, Photo>;
