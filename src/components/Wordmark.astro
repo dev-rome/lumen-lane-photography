@@ -1,0 +1,27 @@
+---
+/**
+ * "Lumen Lane / PHOTOGRAPHY" wordmark. Inherits the current text colour so it
+ * works on light and dark backgrounds. Links to the top of the home page.
+ */
+import { site } from '../data/site';
+
+interface Props {
+  href?: string;
+  class?: string;
+}
+
+const { href = '/', class: className } = Astro.props;
+---
+
+<a
+  href={href}
+  class:list={['group/wordmark inline-flex flex-col leading-none', className]}
+  aria-label={`${site.name}, home`}
+>
+  <span class="font-serif text-[1.75rem] tracking-[-0.01em] whitespace-nowrap">
+    {site.shortName}
+  </span>
+  <span class="mt-1.5 text-[0.625rem] font-semibold tracking-[0.32em] uppercase opacity-80">
+    Photography
+  </span>
+</a>

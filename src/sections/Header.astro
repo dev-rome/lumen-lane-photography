@@ -1,0 +1,366 @@
+---
+/**
+ * Site header + mobile menu.
+ *
+ * States (data attributes on <header>, set by the script below):
+ * - data-state="top"   transparent over the hero, light text (overlay pages)
+ * - data-state="solid" frosted paper background, ink text (after scrolling)
+ * - data-hidden="true" slid up out of view while scrolling down; slides back
+ *                      on scroll up. Never hides while it contains focus or
+ *                      the menu is open (WCAG 2.4.11 Focus Not Obscured).
+ *
+ * Mobile menu: a modal <dialog> (native focus trap, inert page, Esc/back
+ * gesture close) containing a labelled <nav>. Opened/closed with a GSAP
+ * clip-path wipe; reduced motion gets a short fade.
+ */
+import Wordmark from '../components/Wordmark.astro';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+
+interface Props {
+  /** Start transparent over a full-bleed hero. Set false on pages without one. */
+  overlay?: boolean;
+}
+
+const { overlay = true } = Astro.props;
+const socialIcons = {
+  Instagram: 'instagram',
+  Pinterest: 'pinterest',
+  Facebook: 'facebook',
+} as const;
+---
+
+<header
+  id="site-header"
+  data-overlay={overlay ? 'true' : 'false'}
+  data-state={overlay ? 'top' : 'solid'}
+  data-hidden="false"
+  class:list={[
+    'group/header fixed inset-x-0 top-0 z-50',
+    'transition-[translate,background-color,color,border-color] duration-700 ease-out-expo',
+    'border-b border-transparent text-paper',
+    // Solid state: frosted paper.
+    'data-[state=solid]:border-line data-[state=solid]:bg-paper/85 data-[state=solid]:text-ink data-[state=solid]:backdrop-blur-md',
+    // Hidden state: slide up (transform only).
+    'data-[hidden=true]:-translate-y-full',
+  ]}
+>
+  <div class="wrap flex h-20 items-center justify-between gap-6">
+    <Wordmark href="#top" />
+
+    <!-- Desktop navigation -->
+    <nav aria-label="Main" class="hidden lg:block">
+      <ul class="flex items-center gap-9 text-small font-medium">
+        {site.nav.map((item) => (
+          <li>
+            <a href={item.href} class="nav-link relative inline-flex min-h-11 items-center">
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <!-- Wrapper hides the CTA on small phones (the menu has its own). -->
+      <div class="hidden sm:block">
+        <Button
+          href="#contact"
+          variant="light"
+          magnetic
+          class="group-data-[state=solid]/header:bg-ink group-data-[state=solid]/header:text-paper group-data-[state=solid]/header:hover:bg-clay"
+        >
+          Book a Session
+        </Button>
+      </div>
+
+      <button
+        type="button"
+        id="menu-open"
+        class="inline-flex size-12 flex-col items-center justify-center gap-1.5 rounded-full border border-current/25 lg:hidden"
+        aria-controls="mobile-menu"
+        aria-expanded="false"
+        aria-haspopup="dialog"
+      >
+        <span class="sr-only">Open menu</span>
+        <span class="block h-px w-5 bg-current" aria-hidden="true"></span>
+        <span class="block h-px w-5 bg-current" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile menu -->
+<dialog
+  id="mobile-menu"
+  aria-label="Menu"
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-ink p-0 text-paper backdrop:bg-transparent"
+  data-lenis-prevent
+>
+  <div class="wrap flex min-h-full flex-col pb-10">
+    <div class="flex h-20 shrink-0 items-center justify-between">
+      <Wordmark href="#top" class="menu-close-link" />
+      <button
+        type="button"
+        id="menu-close"
+        class="inline-flex size-12 items-center justify-center rounded-full border border-paper/25"
+      >
+        <span class="sr-only">Close menu</span>
+        <Icon name="close" size={20} />
+      </button>
+    </div>
+
+    <nav aria-label="Main mobile" class="mt-10 flex-1">
+      <ol class="grid gap-2">
+        {site.nav.map((item, i) => (
+          <li class="overflow-hidden">
+            <a
+              href={item.href}
+              class="menu-link group/link flex items-baseline gap-5 py-1 font-serif text-[clamp(2.75rem,11vw,4.5rem)] leading-[1.05]"
+            >
+              <span
+                class="font-sans text-label tracking-[0.18em] text-clay-soft"
+                aria-hidden="true"
+              >
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span class="transition-colors duration-500 group-hover/link:text-clay-soft">
+                {item.label}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+
+    <div class="menu-foot mt-12 grid gap-8 border-t border-line-dark pt-8">
+      <Button href="#contact" variant="light" class="menu-link w-full sm:w-auto sm:self-start">
+        Book a Session
+      </Button>
+      <div class="grid gap-1 text-small text-mist">
+        <a href={site.contact.phoneHref} class="inline-flex min-h-11 items-center text-paper">
+          {site.contact.phoneDisplay}
+        </a>
+        <a href={site.contact.emailHref} class="inline-flex min-h-11 items-center text-paper">
+          {site.contact.email}
+        </a>
+        <span>
+          {site.location.label} · within {site.travelRadiusMiles} miles
+        </span>
+      </div>
+      <ul class="flex gap-3" aria-label="Social media">
+        {site.social.map((s) => (
+          <li>
+            <a
+              href={s.href}
+              class="inline-flex size-12 items-center justify-center rounded-full border border-paper/25 transition-colors duration-500 hover:bg-paper hover:text-ink"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <Icon name={socialIcons[s.label]} />
+              <span class="sr-only">{s.label} (opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  /* Animated underline: grows from the left on hover/focus, exits to the right. */
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0.6rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+</style>
+
+<script>
+  import { gsap } from '../scripts/motion/gsap';
+  import { lockScroll, scrollToTarget } from '../scripts/motion/smooth-scroll';
+  import { duration, ease, stagger } from '../lib/motion';
+
+  const header = document.getElementById('site-header') as HTMLElement;
+  const menu = document.getElementById('mobile-menu') as HTMLDialogElement;
+  const openBtn = document.getElementById('menu-open') as HTMLButtonElement;
+  const closeBtn = document.getElementById('menu-close') as HTMLButtonElement;
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------------------------------------------------------------
+     Scroll states: solid after leaving the top, hide on scroll down,
+     show on scroll up. rAF-throttled; reads scrollY only (no layout).
+     --------------------------------------------------------------------- */
+  const overlay = header.dataset.overlay === 'true';
+  const SOLID_AFTER = 24; // px from top
+  const HIDE_AFTER = 150; // px from top before hiding is allowed
+  const DELTA = 6; // ignore tiny scroll jitter
+  let lastY = window.scrollY;
+  let ticking = false;
+
+  function update() {
+    const y = window.scrollY;
+    header.dataset.state = !overlay || y > SOLID_AFTER ? 'solid' : 'top';
+
+    const hasFocus = header.contains(document.activeElement);
+    if (menu.open || hasFocus || y < HIDE_AFTER) {
+      header.dataset.hidden = 'false';
+    } else if (y > lastY + DELTA) {
+      header.dataset.hidden = 'true';
+    } else if (y < lastY - DELTA) {
+      header.dataset.hidden = 'false';
+    }
+    lastY = y;
+    ticking = false;
+  }
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+  // Show the header as soon as anything inside it receives keyboard focus.
+  header.addEventListener('focusin', () => (header.dataset.hidden = 'false'));
+  update();
+
+  /* ---------------------------------------------------------------------
+     Mobile menu
+     - Closing is allowed at any time (it interrupts the opening animation).
+     - All "menu is closed" bookkeeping lives in the native `close` event, so
+       it runs however the dialog closes: our animation, Esc, or the mobile
+       back gesture (which Chrome may close instantly, without asking us).
+     --------------------------------------------------------------------- */
+  let openTl: gsap.core.Timeline | null = null;
+  let closing = false;
+  let pendingTarget: string | undefined;
+
+  function openMenu() {
+    if (menu.open) return;
+    closing = false;
+    menu.showModal(); // native focus trap + inert page
+    openBtn.setAttribute('aria-expanded', 'true');
+    lockScroll(true);
+
+    if (reduceMotion()) {
+      openTl = gsap
+        .timeline()
+        .fromTo(menu, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.fast });
+      return;
+    }
+    const items = menu.querySelectorAll('.menu-link, .menu-foot > *');
+    openTl = gsap
+      .timeline()
+      .fromTo(
+        menu,
+        { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' },
+        { clipPath: 'inset(0% 0% 0% 0%)', duration: duration.slow, ease: ease.inOut },
+      )
+      .fromTo(
+        items,
+        { yPercent: 100, autoAlpha: 0 },
+        {
+          yPercent: 0,
+          autoAlpha: 1,
+          duration: duration.slow,
+          ease: ease.out,
+          stagger: stagger.items,
+        },
+        '-=0.35',
+      );
+  }
+
+  /** Animate the menu closed, then optionally go to an in-page target. */
+  function closeMenu(target?: string) {
+    if (!menu.open || closing) return;
+    closing = true;
+    pendingTarget = target;
+    openTl?.kill();
+
+    const done = () => menu.close(); // → fires `close` below
+    if (reduceMotion()) {
+      gsap.to(menu, { autoAlpha: 0, duration: duration.fast, onComplete: done });
+    } else {
+      gsap.to(menu, {
+        clipPath: 'inset(0% 0% 100% 0%)',
+        duration: duration.slow * 0.8,
+        ease: ease.inOut,
+        onComplete: done,
+      });
+    }
+  }
+
+  // Runs on EVERY close path. Resets state, then moves focus sensibly.
+  menu.addEventListener('close', () => {
+    openTl?.kill();
+    gsap.killTweensOf(menu);
+    gsap.set([menu, ...menu.querySelectorAll('.menu-link, .menu-foot > *')], {
+      clearProps: 'clipPath,opacity,visibility,transform',
+    });
+    openBtn.setAttribute('aria-expanded', 'false');
+    lockScroll(false);
+    closing = false;
+
+    const target = pendingTarget;
+    pendingTarget = undefined;
+    const el = target ? document.querySelector<HTMLElement>(target) : null;
+    if (el) {
+      scrollToTarget(el);
+      // Move keyboard/screen-reader focus to the chosen section.
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      el.focus({ preventScroll: true });
+      history.pushState(null, '', target);
+    } else {
+      openBtn.focus();
+    }
+  });
+
+  openBtn.addEventListener('click', openMenu);
+  closeBtn.addEventListener('click', () => closeMenu());
+
+  // Esc: handle on keydown so we always get the animated close (Chrome only
+  // lets a page cancel the native Esc close once per user interaction).
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMenu();
+    }
+  });
+  // Back gesture / other native close requests: animate when allowed.
+  menu.addEventListener('cancel', (e) => {
+    if (e.cancelable) {
+      e.preventDefault();
+      closeMenu();
+    }
+  });
+
+  // In-page links: close the menu first, then scroll to the section.
+  menu.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation(); // stop Lenis' anchor handler; we scroll after closing
+      closeMenu(link.getAttribute('href') ?? undefined);
+    });
+  });
+
+  // If the screen grows to desktop width while the menu is open, close it.
+  window.matchMedia('(min-width: 64rem)').addEventListener('change', (e) => {
+    if (e.matches && menu.open) closeMenu();
+  });
+</script>
