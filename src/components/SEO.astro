@@ -52,11 +52,15 @@ const schema = {
     addressRegion: site.location.region,
     addressCountry: 'US',
   },
-  // Service area: home city plus travel radius. Once the real city is set,
-  // this can become a GeoCircle with the city's latitude/longitude.
+  // Service area: a circle around the home city covering the travel radius.
   areaServed: {
-    '@type': 'City',
-    name: site.location.city,
+    '@type': 'GeoCircle',
+    geoMidpoint: {
+      '@type': 'GeoCoordinates',
+      latitude: site.location.latitude,
+      longitude: site.location.longitude,
+    },
+    geoRadius: Math.round(site.travelRadiusMiles * 1609.344), // metres
     description: `Within ${site.travelRadiusMiles} miles of ${site.location.label}`,
   },
   knowsAbout: [

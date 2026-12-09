@@ -16,6 +16,9 @@ export const site = {
     city: 'Asheville',
     region: 'NC',
     label: 'Asheville, NC',
+    // City centre, used for the service area in search results data.
+    latitude: 35.5951,
+    longitude: -82.5515,
   },
   travelRadiusMiles: 100,
 
