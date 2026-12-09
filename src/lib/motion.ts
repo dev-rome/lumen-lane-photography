@@ -38,7 +38,7 @@ export const stagger = {
 /** Distance elements travel when revealed (keep small: transform only). */
 export const distance = {
   /** Lines rise from fully below their mask. */
-  lineRise: '105%',
+  lineRise: 130, // yPercent; the mask is extended 0.2em below the line
   /** Generic fade-up offset in px. */
   fadeUp: 32,
   /** Max parallax shift for featured images, in percent. */

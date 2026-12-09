@@ -96,15 +96,20 @@ function setupReveals({ reduceMotion }: MotionContext): void {
       type: 'lines',
       mask: 'lines',
       autoSplit: true, // re-split after fonts load / on resize
-      onSplit: (self) =>
-        gsap.from(self.lines, {
-          yPercent: 105,
+      onSplit: (self) => {
+        // Display type has tight line-height, so a mask the height of the line
+        // cuts off descenders (g, p, y). Extend each mask downward without
+        // changing the layout.
+        gsap.set(self.masks, { paddingBottom: '0.2em', marginBottom: '-0.2em' });
+        return gsap.from(self.lines, {
+          yPercent: distance.lineRise, // start fully below the (taller) mask
           duration: duration.reveal,
           ease: ease.out,
           stagger: stagger.lines,
           delay: delayOf(el),
           scrollTrigger: trigger(el),
-        }),
+        });
+      },
     });
   });
 
