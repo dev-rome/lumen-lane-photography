@@ -31,6 +31,9 @@ export default defineConfig(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // role="list" on styled lists is deliberate: Safari/VoiceOver drops list
+      // semantics when list markers are removed with CSS (Tailwind does this).
+      'astro/jsx-a11y/no-redundant-roles': ['error', { ul: ['list'], ol: ['list'] }],
     },
   },
 
