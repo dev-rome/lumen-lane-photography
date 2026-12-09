@@ -139,7 +139,13 @@ function setupReveals({ reduceMotion }: MotionContext): void {
     tl.fromTo(
       el,
       { autoAlpha: 1, clipPath: 'inset(100% 0% 0% 0%)' },
-      { clipPath: 'inset(0% 0% 0% 0%)', duration: duration.reveal, ease: ease.inOut },
+      {
+        clipPath: 'inset(0% 0% 0% 0%)',
+        duration: duration.reveal,
+        ease: ease.inOut,
+        // Remove the clip once open so focus rings inside aren't cut off.
+        onComplete: () => gsap.set(el, { clearProps: 'clipPath' }),
+      },
     );
     if (img)
       tl.fromTo(
