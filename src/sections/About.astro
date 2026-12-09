@@ -1,0 +1,179 @@
+---
+/**
+ * About Ava: portrait with an offset outline frame, a short personal bio, a
+ * signature and three key facts that count up.
+ *
+ * Accessibility:
+ * - The facts are a list. Each number's final value is in the HTML for screen
+ *   readers, search engines and visitors without JavaScript. The counting
+ *   digits are a separate aria-hidden copy, so nobody hears "1, 2, 3…".
+ * - Text colours on ink: paper 15.5:1, mist 8.0:1, clay-soft 7.7:1.
+ *
+ * Motion:
+ * - Photo wipes open (shared reveal) and the outline frame slides out from
+ *   behind it to its offset position.
+ * - Heading lines rise; paragraphs, signature and facts fade up.
+ * - Numbers count up from 0 once, when the facts come into view.
+ * - Reduced motion: no wipe, slide or counting; final numbers show at once.
+ */
+import { Picture } from 'astro:assets';
+import { photos } from '../data/photos';
+import { site } from '../data/site';
+
+const { aboutPortrait: portrait } = photos;
+
+const facts = [
+  {
+    value: site.stats.yearsExperience,
+    suffix: '+',
+    label: 'years behind the lens',
+    spoken: `${site.stats.yearsExperience}+ years behind the lens`,
+  },
+  {
+    value: site.stats.weddings,
+    suffix: '+',
+    label: 'weddings photographed',
+    spoken: `${site.stats.weddings}+ weddings photographed`,
+  },
+  {
+    value: site.travelRadiusMiles,
+    suffix: 'mi',
+    label: 'travel radius',
+    spoken: `${site.travelRadiusMiles}-mile travel radius`,
+  },
+];
+---
+
+<section id="about" aria-labelledby="about-title" class="bg-ink py-section text-paper" data-about>
+  <div class="wrap grid items-center gap-x-gutter gap-y-16 lg:grid-cols-12">
+    <!-- Portrait -->
+    <div class="relative mr-8 mb-8 lg:col-span-5 lg:mr-0 lg:mb-0">
+      <div
+        class="absolute top-8 -right-8 -bottom-8 left-8 border border-clay-soft"
+        aria-hidden="true"
+        data-about-frame
+      ></div>
+      <div class="relative aspect-[4/5] overflow-hidden bg-ink" data-reveal="image">
+        <Picture
+          src={portrait.src}
+          alt={portrait.alt}
+          width={portrait.width}
+          height={portrait.height}
+          formats={['avif', 'webp']}
+          fallbackFormat="jpg"
+          widths={[480, 720, 960, 1200, 1600]}
+          sizes="(min-width: 64rem) min(38vw, 34rem), calc(100vw - 6rem)"
+          pictureAttributes={{ class: 'block size-full' }}
+          class="photo-grade size-full object-cover"
+        />
+      </div>
+    </div>
+
+    <!-- Copy -->
+    <div class="lg:col-span-6 lg:col-start-7">
+      <p
+        class="label mb-6 flex items-center gap-3 text-mist before:h-px before:w-8 before:bg-current"
+        data-reveal="fade"
+      >
+        <span aria-hidden="true">(03)</span> About Ava
+      </p>
+      <h2 id="about-title" class="mb-8 text-display" data-reveal="lines">
+        Hi, I’m Ava. I’ll be <em class="text-clay-soft">beside you</em> all day.
+      </h2>
+
+      <div class="max-w-prose space-y-4 text-body-lg text-mist" data-reveal="fade">
+        <p>
+          For over ten years I’ve photographed weddings, growing families and the people who make a
+          place feel like home. My style is calm and unposed: I give a little direction, then step
+          back and let real life happen.
+        </p>
+        <p>
+          You’ll get photos that feel like you, not like a trend, and that you’ll still love in
+          thirty years.
+        </p>
+      </div>
+
+      <p
+        class="mt-6 mb-12 font-serif text-[2.25rem] leading-none text-paper italic"
+        data-reveal="fade"
+        data-reveal-delay="0.1"
+      >
+        {site.photographer}
+      </p>
+
+      <ul
+        class="grid border-t border-line-dark sm:grid-cols-3"
+        data-reveal="fade"
+        data-reveal-delay="0.15"
+        data-facts
+      >
+        {facts.map((fact, i) => (
+          <li
+            class:list={[
+              'pt-6 pr-4',
+              i > 0 && 'mt-6 border-t border-line-dark sm:mt-0 sm:border-t-0 sm:border-l sm:pl-6',
+            ]}
+          >
+            <span class="sr-only">{fact.spoken}</span>
+            <span aria-hidden="true">
+              <span class="block font-serif text-[clamp(2.5rem,4vw,4rem)] leading-none text-paper">
+                <span data-count={fact.value}>{fact.value}</span>
+                {fact.suffix === 'mi' ? <small class="text-[0.4em]">mi</small> : fact.suffix}
+              </span>
+              <span class="mt-2 block text-small text-mist">{fact.label}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+  import { ease } from '../lib/motion';
+
+  onMotion(({ gsap, reduceMotion }) => {
+    const section = document.querySelector<HTMLElement>('[data-about]');
+    if (!section || reduceMotion) return; // final values are already in the HTML
+
+    // Outline frame starts tucked behind the photo and slides to its offset.
+    const frame = section.querySelector('[data-about-frame]');
+    if (frame)
+      gsap.from(frame, {
+        // Start exactly behind the photo (the frame is offset by 2rem).
+        x: () => -2 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        y: () => -2 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        opacity: 0,
+        duration: 1.4,
+        ease: ease.out,
+        delay: 0.5,
+        scrollTrigger: { trigger: frame, start: 'clamp(top 80%)', once: true },
+      });
+
+    // Count up once when the facts appear. Only the aria-hidden copy changes.
+    const list = section.querySelector('[data-facts]');
+    const counters = [...section.querySelectorAll<HTMLElement>('[data-count]')];
+    counters.forEach((el) => (el.textContent = '0'));
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: list, start: 'clamp(top 85%)', once: true },
+      delay: 0.3,
+    });
+    counters.forEach((el, i) => {
+      const counter = { n: 0 };
+      tl.to(
+        counter,
+        {
+          n: Number(el.dataset.count),
+          duration: 1.8,
+          ease: 'power3.out',
+          onUpdate: () => (el.textContent = String(Math.round(counter.n))),
+        },
+        i * 0.15,
+      );
+    });
+
+    // Restore the real numbers if the motion setting changes mid-visit.
+    return () => counters.forEach((el) => (el.textContent = el.dataset.count ?? ''));
+  });
+</script>

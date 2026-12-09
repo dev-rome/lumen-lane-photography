@@ -78,4 +78,12 @@ export const photos = {
     width: 1800,
     height: 1125,
   },
+
+  // ---- About (original 1600 × 2191, cropped to 4:5 around the face) ----
+  aboutPortrait: {
+    src: unsplash('1512813498716-3e640fed3f39', 1600, 2000),
+    alt: 'Ava Lane sits cross-legged on the floor of her sunlit studio, holding her camera up to her face',
+    width: 1600,
+    height: 2000,
+  },
 } satisfies Record<string, Photo>;
