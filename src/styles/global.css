@@ -26,6 +26,7 @@
   --color-mist: #b9afa3; /* secondary text on dark: 8.0:1 on ink */
   --color-error: #a3302a; /* form errors: 6.2:1 on paper */
   --color-success: #3f6b47; /* form success state: 5.5:1 on paper */
+  --color-sage: #8fbf8a; /* "now booking" status dot on dark */
   --color-white: #ffffff;
   --color-black: #000000;
   --color-line: rgb(28 26 23 / 0.14); /* hairlines on light */

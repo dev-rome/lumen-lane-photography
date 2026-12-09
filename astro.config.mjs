@@ -14,6 +14,10 @@ export default defineConfig({
   // Fixed dev port so it doesn't clash with the design mockup server (4321).
   server: { port: 4322 },
 
+  // Unsplash photos are fetched and optimized (AVIF/WebP, responsive sizes)
+  // at build time. Only this domain is allowed.
+  image: { domains: ['images.unsplash.com'] },
+
   // Astro Fonts API: fonts are downloaded at build time and self-hosted,
   // so visitors never make a request to Google. Each font is exposed as a
   // CSS variable that the Tailwind theme (src/styles/global.css) maps to

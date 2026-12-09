@@ -1,0 +1,214 @@
+---
+/**
+ * Hero: full-screen photo, headline, intro, two calls to action and a small
+ * "latest story" card (large screens).
+ *
+ * Performance:
+ * - The photo loads first: `priority` (eager, sync decode, fetchpriority=high).
+ *   Its opening "aperture" and slow zoom are CSS, so they start on first paint
+ *   instead of waiting for JavaScript.
+ * - Chrome treats a full-viewport image as background, so the page's LCP is
+ *   the largest hero TEXT. Text reveals therefore start early (≤ 0.6s) and
+ *   overlap the photo opening, keeping LCP fast.
+ *
+ * Motion:
+ * - CSS: aperture clip-path opens + image settles from a slight zoom.
+ * - GSAP (shared reveal system): headline lines rise, details fade in.
+ * - GSAP ScrollTrigger: photo drifts slower than the page (parallax) and the
+ *   content lifts away as you scroll past.
+ * - Reduced motion: no aperture, zoom or parallax; content simply fades in.
+ */
+import { Picture } from 'astro:assets';
+import Button from '../components/Button.astro';
+import { photos } from '../data/photos';
+import { site } from '../data/site';
+
+const { hero, heroCard } = photos;
+---
+
+<section
+  id="hero"
+  aria-labelledby="hero-title"
+  class="hero relative isolate flex h-svh min-h-[40rem] flex-col overflow-hidden bg-ink text-paper"
+  data-hero
+  data-reveal-load
+>
+  <!-- Photo (decorative layers are aria-hidden; the photo itself has alt text) -->
+  <div class="absolute inset-0 -z-10" data-hero-media>
+    <div class="hero-aperture absolute inset-0">
+      <Picture
+        src={hero.src}
+        alt={hero.alt}
+        width={hero.width}
+        height={hero.height}
+        formats={['avif', 'webp']}
+        fallbackFormat="jpg"
+        widths={[640, 960, 1280, 1600, 1920, 2400]}
+        sizes="100vw"
+        priority
+        pictureAttributes={{ class: 'block size-full' }}
+        class="hero-img photo-grade size-full object-cover object-[62%_40%]"
+      />
+      <div class="hero-veil absolute inset-0" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- Status line -->
+  <div
+    class="wrap flex justify-between pt-28 text-label tracking-[0.18em] text-paper/85 uppercase"
+    data-reveal="fade"
+    data-reveal-delay="0.6"
+  >
+    <p class="flex items-center gap-3">
+      <span
+        class="size-1.5 rounded-full bg-sage shadow-[0_0_0_4px_rgb(143_191_138/0.2)]"
+        aria-hidden="true"
+      ></span>
+      Now booking 2027 weddings
+    </p>
+    <p class="hidden sm:block">
+      {site.location.label} · within {site.travelRadiusMiles} miles
+    </p>
+  </div>
+
+  <!-- Main content -->
+  <div
+    class="wrap @container mt-auto grid gap-x-gutter pb-[clamp(2rem,5vw,4.5rem)] xl:grid-cols-12"
+    data-hero-content
+  >
+    <h1
+      id="hero-title"
+      class="hero-title font-serif text-display-xl xl:col-span-9 xl:row-start-1"
+      data-reveal="lines"
+      data-reveal-delay="0.3"
+    >
+      <!-- One block per line (as designed); the font size scales so the longest
+           line always fits. Spaces inside the spans keep the accessible text correct. -->
+      <span class="block">Honest, timeless </span>
+      <span class="block">photos of the moments </span>
+      <span class="block">
+        that <em class="text-clay-soft">matter.</em>
+      </span>
+    </h1>
+
+    <div
+      class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-6 xl:col-span-7 xl:row-start-2"
+      data-reveal="fade"
+      data-reveal-delay="0.55"
+    >
+      <p class="max-w-[26rem] text-body-lg text-paper/90">
+        Weddings, portraits, families and events, photographed with a quiet eye and a warm heart.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <Button href="#contact" variant="light" magnetic>
+          Check Availability
+        </Button>
+        <Button href="#portfolio" variant="ghost-light" arrow={false}>
+          See the Work
+        </Button>
+      </div>
+    </div>
+
+    <figure
+      class="hidden w-full max-w-60 self-end justify-self-end xl:col-span-3 xl:col-start-10 xl:row-span-2 xl:row-start-1 xl:block"
+      data-reveal="fade"
+      data-reveal-delay="0.8"
+    >
+      <Picture
+        src={heroCard.src}
+        alt={heroCard.alt}
+        width={heroCard.width}
+        height={heroCard.height}
+        formats={['avif', 'webp']}
+        fallbackFormat="jpg"
+        widths={[240, 480]}
+        sizes="15rem"
+        loading="eager"
+        pictureAttributes={{ class: 'block' }}
+        class="photo-grade aspect-[4/5] w-full border-[6px] border-paper object-cover"
+      />
+      <figcaption class="mt-3 flex justify-between text-label tracking-[0.16em] text-paper/85 uppercase">
+        <span>Latest story</span>
+        <span>Fall 2026</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  /* Darken edges so white text stays readable (WCAG AA) over any part of the photo. */
+  .hero-veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(20 18 15 / 0.5) 0%,
+        rgb(20 18 15 / 0) 28%,
+        rgb(20 18 15 / 0.2) 50%,
+        rgb(20 18 15 / 0.82) 100%
+      ),
+      linear-gradient(90deg, rgb(20 18 15 / 0.5) 0%, rgb(20 18 15 / 0) 65%);
+  }
+
+  /*
+   * Longest line ("photos of the moments") is ~7.2em wide. Capping the size at
+   * 13.5% of the content width keeps all three lines intact on small phones;
+   * on larger screens the normal display size is smaller and wins.
+   */
+  .hero-title {
+    font-size: min(var(--text-display-xl), 13.5cqi);
+  }
+  /* From xl the headline spans 9 of 12 columns, so cap it at ¾ of that. */
+  @media (min-width: 80rem) {
+    .hero-title {
+      font-size: min(var(--text-display-xl), 10cqi);
+    }
+  }
+
+  /* CSS (not JS) so it runs on first paint and never delays LCP. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-aperture {
+      animation: hero-aperture 1.6s var(--ease-in-out-quart) 0.15s both;
+    }
+    .hero :global(.hero-img) {
+      animation: hero-zoom 2.8s var(--ease-out-expo) 0.15s both;
+    }
+  }
+
+  @keyframes hero-aperture {
+    from {
+      clip-path: inset(18% 32% 18% 32%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes hero-zoom {
+    from {
+      transform: scale(1.12);
+    }
+    to {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+
+  // Scroll-linked depth: the photo moves slower than the page, and the
+  // content drifts up and fades as the hero leaves. Transform/opacity only.
+  onMotion(({ gsap, reduceMotion }) => {
+    if (reduceMotion) return;
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    if (!hero) return;
+
+    const scroll = { trigger: hero, start: 'top top', end: 'bottom top', scrub: true };
+    gsap.to('[data-hero-media]', { yPercent: 18, ease: 'none', scrollTrigger: scroll });
+    gsap.to('[data-hero-content]', {
+      y: -80,
+      opacity: 0,
+      ease: 'none',
+      scrollTrigger: scroll,
+    });
+  });
+</script>
