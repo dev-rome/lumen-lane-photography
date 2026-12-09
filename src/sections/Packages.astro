@@ -1,0 +1,141 @@
+---
+/**
+ * Packages: three cards with a starting price and what's included. The
+ * wedding package is the featured "most loved" card on dark ink, raised on
+ * desktop.
+ *
+ * Accessibility:
+ * - The cards are a list of articles, each named by its h3.
+ * - "Most loved" is real text inside the card, not just colour or position.
+ * - Buttons read "Inquire about a portrait session" etc. for screen readers
+ *   (WCAG 2.4.4), while the visible label stays short.
+ * - Cards stay in the same order at every width, so the reading and Tab
+ *   order always match what's on screen (no CSS `order` reshuffling).
+ *
+ * Motion:
+ * - Cards fade up in a short stagger (shared reveal).
+ * - The hairline under each price draws from left to right afterwards.
+ * - Reduced motion: cards fade in place, lines are simply there.
+ */
+import Button from '../components/Button.astro';
+import { eventsHourlyFrom, formatPrice, packages } from '../data/packages';
+import { site } from '../data/site';
+---
+
+<section id="packages" aria-labelledby="packages-title" class="py-section" data-packages>
+  <div class="wrap">
+    <!-- Head -->
+    <div class="mb-16 flex flex-wrap items-end justify-between gap-8 lg:mb-24">
+      <div>
+        <p
+          class="label mb-6 flex items-center gap-3 text-stone before:h-px before:w-8 before:bg-current"
+          data-reveal="fade"
+        >
+          <span aria-hidden="true">(04)</span> Packages
+        </p>
+        <h2 id="packages-title" class="text-display" data-reveal="lines">
+          Simple, <em class="text-clay">honest</em> pricing
+        </h2>
+      </div>
+      <p class="max-w-sm text-stone" data-reveal="fade" data-reveal-delay="0.1">
+        Every package includes a planning call, a private online gallery and full printing rights.
+        Custom quotes are always welcome.
+      </p>
+    </div>
+
+    <!-- Cards -->
+    <ul class="mx-auto grid max-w-xl gap-gutter lg:max-w-none lg:grid-cols-3">
+      {packages.map((pkg, i) => (
+        <li
+          class:list={['flex', pkg.featured && 'mt-4 lg:-mt-8 lg:mb-8']}
+          data-reveal="fade"
+          data-reveal-delay={String(i * 0.12)}
+        >
+          <article
+            aria-labelledby={`pkg-${pkg.id}`}
+            class:list={[
+              'relative flex w-full flex-col border px-6 pt-12 pb-8 sm:px-8',
+              pkg.featured
+                ? 'border-ink bg-ink text-paper shadow-soft'
+                : 'border-line bg-paper text-ink',
+            ]}
+          >
+            {pkg.featured && (
+              <p class="label absolute top-0 right-6 -translate-y-1/2 rounded-pill bg-clay-soft px-3.5 py-1.5 text-ink sm:right-8">
+                Most loved
+              </p>
+            )}
+
+            <p class:list={['label', pkg.featured ? 'text-mist' : 'text-stone']}>{pkg.category}</p>
+            <h3 id={`pkg-${pkg.id}`} class="mt-4 mb-2 text-headline">
+              {pkg.name}
+            </h3>
+            <p class:list={[pkg.featured ? 'text-mist' : 'text-stone']}>{pkg.summary}</p>
+
+            <p class="mt-6 flex items-baseline gap-2">
+              <span class:list={['text-small', pkg.featured ? 'text-mist' : 'text-stone']}>
+                from
+              </span>
+              <span class="font-serif text-[3rem] leading-none">{formatPrice(pkg.priceFrom)}</span>
+            </p>
+            <span
+              class:list={[
+                'mt-6 mb-6 block h-px origin-left',
+                pkg.featured ? 'bg-line-dark' : 'bg-line',
+              ]}
+              aria-hidden="true"
+              data-pkg-rule
+            />
+
+            <ul class="mb-12 grid gap-3 text-small">
+              {pkg.includes.map((item) => (
+                <li
+                  class:list={[
+                    'flex gap-3 before:mt-[0.7rem] before:h-px before:w-3.5 before:flex-none',
+                    pkg.featured ? 'before:bg-clay-soft' : 'before:bg-clay',
+                  ]}
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
+
+            <Button
+              href="#contact"
+              variant={pkg.featured ? 'light' : 'ghost'}
+              class="mt-auto w-full"
+            >
+              {pkg.cta}
+              <span class="sr-only"> {pkg.ctaContext}</span>
+            </Button>
+          </article>
+        </li>
+      ))}
+    </ul>
+
+    <p class="mt-16 text-center text-small text-stone" data-reveal="fade">
+      Events are quoted from {formatPrice(eventsHourlyFrom)} per hour. I travel anywhere within
+      {site.travelRadiusMiles} miles of {site.location.city}.
+    </p>
+  </div>
+</section>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+  import { ease } from '../lib/motion';
+
+  // Price hairlines draw left to right once each card has faded in.
+  // Transform only (scaleX). Skipped with reduced motion: lines are just there.
+  onMotion(({ gsap, reduceMotion }) => {
+    if (reduceMotion) return;
+    gsap.utils.toArray<HTMLElement>('[data-packages] [data-pkg-rule]').forEach((rule, i) => {
+      gsap.from(rule, {
+        scaleX: 0,
+        duration: 1.2,
+        ease: ease.out,
+        delay: 0.5 + i * 0.12,
+        scrollTrigger: { trigger: rule.closest('article'), start: 'clamp(top 85%)', once: true },
+      });
+    });
+  });
+</script>

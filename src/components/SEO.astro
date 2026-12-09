@@ -4,6 +4,7 @@
  * Open Graph, Twitter card and ProfessionalService JSON-LD.
  * Business details come from src/data/site.ts.
  */
+import { formatPrice, packages } from '../data/packages';
 import { site } from '../data/site';
 
 interface Props {
@@ -69,6 +70,22 @@ const schema = {
     'Family photography',
     'Event photography',
   ],
+  // Packages and starting prices (from src/data/packages.ts).
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: 'Photography packages',
+    itemListElement: packages.map((pkg) => ({
+      '@type': 'Offer',
+      name: pkg.name,
+      description: `${pkg.summary} From ${formatPrice(pkg.priceFrom)}.`,
+      itemOffered: { '@type': 'Service', name: `${pkg.category} photography: ${pkg.name}` },
+      priceSpecification: {
+        '@type': 'PriceSpecification',
+        minPrice: pkg.priceFrom,
+        priceCurrency: 'USD',
+      },
+    })),
+  },
   sameAs: site.social.map((s) => s.href),
 };
 ---
