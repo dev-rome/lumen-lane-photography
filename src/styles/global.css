@@ -164,6 +164,13 @@
     outline-offset: 3px;
   }
 
+  /* On dark surfaces clay is only 2.7:1, below the 3:1 a focus ring needs
+     (WCAG 1.4.11). Use the light accent there instead (7.7:1 on ink). */
+  .bg-ink :focus-visible,
+  #site-header[data-state='top'] :focus-visible {
+    outline-color: var(--color-clay-soft);
+  }
+
   /* Reduced motion: kill CSS transitions/animations site-wide.
      GSAP animations are handled separately via gsap.matchMedia(). */
   @media (prefers-reduced-motion: reduce) {
