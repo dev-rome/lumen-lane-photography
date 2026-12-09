@@ -1,0 +1,543 @@
+---
+/**
+ * Portfolio gallery: category filters, a mixed-size photo grid and an
+ * accessible lightbox.
+ *
+ * Accessibility:
+ * - Filters are toggle buttons (aria-pressed) in a labelled group. After each
+ *   change a polite live region announces how many photos are showing; focus
+ *   stays on the filter.
+ * - Hidden photos use the `hidden` attribute, so they leave the tab order and
+ *   the accessibility tree.
+ * - Each tile is a real <button> (the mockup used <a> with no href, which
+ *   keyboards can't reach) named by the photo's alt text.
+ * - Lightbox: native modal <dialog> (focus is trapped and the page is inert),
+ *   arrow keys / buttons / swipe to move, Esc or the close button to exit,
+ *   "Photo 3 of 12" announced, and focus returns to the tile of the photo you
+ *   were last viewing.
+ *
+ * Performance: grid photos lazy-load at tile size. Lightbox sizes are
+ * generated at build time but only downloaded when a photo is opened (plus its
+ * neighbours, so the next one is ready).
+ *
+ * Motion:
+ * - Reveal: heading lines rise; tiles wipe open in a short stagger.
+ * - Hover / keyboard focus: photo zooms slightly, title fades in.
+ * - Filtering (GSAP Flip): tiles glide to their new places; leaving tiles
+ *   shrink and fade, arriving ones grow in. Transform/opacity only.
+ * - Lightbox: fades in while the photo unmasks; next/previous slide a short
+ *   way in the direction of travel.
+ * - Reduced motion: no Flip, zoom or slides; changes are instant or a short fade.
+ */
+import { Picture, getImage } from 'astro:assets';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import { gallery } from '../data/gallery';
+import { site } from '../data/site';
+
+const filters = ['All', ...site.specialties] as const;
+const counts = Object.fromEntries(
+  filters.map((f) => [
+    f,
+    f === 'All' ? gallery.length : gallery.filter((g) => g.category === f).length,
+  ]),
+);
+
+// Full-frame versions for the lightbox (only fetched by the browser on open).
+const lightbox = await Promise.all(
+  gallery.map(async ({ photo, title, category }) => {
+    const img = await getImage({
+      src: photo.src,
+      width: photo.width,
+      height: photo.height,
+      format: 'webp',
+      widths: [640, 960, 1280, 1600, 2400].filter((w) => w <= photo.width),
+    });
+    return {
+      src: img.src,
+      srcset: img.srcSet.attribute,
+      width: photo.width,
+      height: photo.height,
+      alt: photo.alt,
+      title,
+      category,
+    };
+  }),
+);
+
+const tileSizes = {
+  normal: '(min-width: 64rem) min(23vw, 21rem), (min-width: 48rem) 31vw, 50vw',
+  wide: '(min-width: 64rem) min(46vw, 42rem), (min-width: 48rem) 62vw, 100vw',
+};
+---
+
+<section id="portfolio" aria-labelledby="portfolio-title" class="bg-linen py-section" data-gallery>
+  <div class="wrap">
+    <!-- Head -->
+    <div class="mb-12 flex flex-wrap items-end justify-between gap-8 lg:mb-16">
+      <div>
+        <p
+          class="label mb-6 flex items-center gap-3 text-stone before:h-px before:w-8 before:bg-current"
+          data-reveal="fade"
+        >
+          <span aria-hidden="true">(02)</span> Portfolio
+        </p>
+        <h2 id="portfolio-title" class="text-display" data-reveal="lines">
+          A few <em class="text-clay">favorites</em>
+        </h2>
+      </div>
+
+      <div
+        class="flex flex-wrap gap-2"
+        role="group"
+        aria-label="Filter photos by category"
+        data-reveal="fade"
+        data-reveal-delay="0.15"
+      >
+        {filters.map((f) => (
+          <button
+            type="button"
+            class="min-h-11 rounded-pill border border-line px-5 text-small font-medium transition-colors duration-300 hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper"
+            aria-pressed={f === 'All' ? 'true' : 'false'}
+            data-filter={f}
+          >
+            {f}
+            <sup class="ml-1 text-[0.65em] opacity-60" aria-hidden="true">
+              {counts[f]}
+            </sup>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Announces the result of each filter change to screen readers. -->
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-gallery-status></p>
+
+    <!-- Grid -->
+    <ul
+      class="grid grid-flow-dense auto-rows-[13rem] grid-cols-2 gap-3 md:auto-rows-[clamp(12rem,24vw,17rem)] md:grid-cols-3 lg:auto-rows-[clamp(12rem,18vw,19rem)] lg:grid-cols-4 lg:gap-4"
+      data-gallery-grid
+    >
+      {gallery.map((item, i) => (
+        <li
+          class:list={[
+            'relative',
+            item.shape === 'tall' && 'row-span-2',
+            item.shape === 'wide' && 'col-span-2',
+          ]}
+          data-category={item.category}
+          data-index={i}
+        >
+          <div class="size-full" data-reveal="image" data-reveal-delay={String((i % 4) * 0.08)}>
+            <button
+              type="button"
+              class="tile group relative block size-full cursor-zoom-in overflow-hidden bg-paper focus-visible:outline-offset-4"
+              aria-haspopup="dialog"
+              data-open={i}
+            >
+              <Picture
+                src={item.photo.src}
+                alt={item.photo.alt}
+                width={item.photo.width}
+                height={item.photo.height}
+                formats={['avif', 'webp']}
+                fallbackFormat="jpg"
+                widths={[320, 480, 640, 960, 1280]}
+                sizes={item.shape === 'wide' ? tileSizes.wide : tileSizes.normal}
+                pictureAttributes={{ class: 'block size-full' }}
+                class="photo-grade size-full object-cover transition-transform duration-[1200ms] ease-out-expo group-hover:scale-[1.06] group-focus-visible:scale-[1.06]"
+              />
+              <span
+                class="tile-caption absolute inset-0 flex flex-col justify-end p-4 text-left text-paper transition-opacity duration-500 ease-out-expo group-hover:opacity-100 group-focus-visible:opacity-100 lg:p-6"
+                aria-hidden="true"
+              >
+                <span class="label text-paper/85">{item.category}</span>
+                <span class="mt-1 font-serif text-[1.4rem] leading-[1.1]">{item.title}</span>
+              </span>
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <div class="mt-16 flex justify-center" data-reveal="fade">
+      <Button href="#contact">Check Availability</Button>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <dialog
+    id="lightbox"
+    aria-label="Photo viewer"
+    class="lightbox m-0 size-full border-0 max-h-none max-w-none bg-ink p-0 text-paper"
+    data-lenis-prevent
+  >
+    <div class="grid h-full grid-rows-[auto_1fr_auto]">
+      <div class="wrap flex items-center justify-between py-4">
+        <p class="label text-mist" aria-hidden="true" data-lb-counter></p>
+        <button
+          type="button"
+          class="grid size-12 place-items-center rounded-full border border-line-dark transition-colors hover:bg-paper hover:text-ink"
+          data-lb-close
+        >
+          <Icon name="close" size={20} />
+          <span class="sr-only">Close</span>
+        </button>
+      </div>
+
+      <div class="relative min-h-0 touch-pan-y" data-lb-stage>
+        <figure class="flex h-full flex-col items-center justify-center px-4 md:px-24">
+          <img
+            class="lb-img max-h-[calc(100%-4rem)] w-auto max-w-full object-contain select-none"
+            alt=""
+            decoding="async"
+            draggable="false"
+            data-lb-img
+          />
+          <figcaption class="mt-4 text-center">
+            <span class="label text-clay-soft" data-lb-category></span>
+            <span class="ml-3 font-serif text-title" data-lb-title></span>
+          </figcaption>
+        </figure>
+
+        <button
+          type="button"
+          class="lb-nav absolute top-1/2 left-4 hidden -translate-y-1/2 md:grid"
+          data-lb-prev
+        >
+          <Icon name="arrow-right" size={20} class="rotate-180" />
+          <span class="sr-only">Previous photo</span>
+        </button>
+        <button
+          type="button"
+          class="lb-nav absolute top-1/2 right-4 hidden -translate-y-1/2 md:grid"
+          data-lb-next
+        >
+          <Icon name="arrow-right" size={20} />
+          <span class="sr-only">Next photo</span>
+        </button>
+      </div>
+
+      <!-- Phone controls: big targets within thumb reach. -->
+      <div class="flex justify-center gap-4 pt-2 pb-6 md:hidden">
+        <button type="button" class="lb-nav grid" data-lb-prev>
+          <Icon name="arrow-right" size={20} class="rotate-180" />
+          <span class="sr-only">Previous photo</span>
+        </button>
+        <button type="button" class="lb-nav grid" data-lb-next>
+          <Icon name="arrow-right" size={20} />
+          <span class="sr-only">Next photo</span>
+        </button>
+      </div>
+    </div>
+
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-lb-status></p>
+  </dialog>
+
+  <script type="application/json" data-lightbox-data set:html={JSON.stringify(lightbox)} />
+</section>
+
+<style>
+  /* Title overlay: hidden until hover/focus on devices with a mouse; always
+     shown on touch screens, where there is no hover. */
+  .tile-caption {
+    background: linear-gradient(180deg, rgb(20 18 15 / 0) 40%, rgb(20 18 15 / 0.72));
+  }
+  @media (hover: hover) {
+    .tile-caption {
+      opacity: 0;
+    }
+  }
+
+  .lb-nav {
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line-dark);
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+  .lb-nav:hover {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .lightbox::backdrop {
+    background: transparent;
+  }
+</style>
+
+<script>
+  import { Flip } from 'gsap/Flip';
+  import { gsap, ScrollTrigger } from '../scripts/motion/gsap';
+  import { lockScroll } from '../scripts/motion/smooth-scroll';
+  import { duration, ease } from '../lib/motion';
+
+  gsap.registerPlugin(Flip);
+
+  interface Slide {
+    src: string;
+    srcset: string;
+    width: number;
+    height: number;
+    alt: string;
+    title: string;
+    category: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-gallery]');
+  if (root) initGallery(root);
+
+  function initGallery(root: HTMLElement): void {
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const slides: Slide[] = JSON.parse(
+      root.querySelector('[data-lightbox-data]')?.textContent ?? '[]',
+    );
+    const items = [...root.querySelectorAll<HTMLLIElement>('[data-gallery-grid] > li')];
+    const filterBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const status = root.querySelector<HTMLElement>('[data-gallery-status]')!;
+
+    /* ------------------------------------------------------------------
+       Filters
+       ------------------------------------------------------------------ */
+    let flip: gsap.core.Timeline | undefined;
+
+    function applyFilter(category: string): void {
+      filterBtns.forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.filter === category)),
+      );
+      const show = (li: HTMLLIElement) => category === 'All' || li.dataset.category === category;
+
+      const update = () => items.forEach((li) => (li.hidden = !show(li)));
+
+      if (reduceMotion()) {
+        update();
+        ScrollTrigger.refresh();
+      } else {
+        flip?.progress(1); // finish any running filter animation first
+        const state = Flip.getState(items);
+        update();
+        flip = Flip.from(state, {
+          duration: 0.8,
+          ease: ease.out,
+          absolute: true, // keeps leaving tiles from upsetting the grid
+          onEnter: (els) =>
+            gsap.fromTo(
+              els,
+              { autoAlpha: 0, scale: 0.92 },
+              { autoAlpha: 1, scale: 1, duration: 0.6, ease: ease.out, delay: 0.15 },
+            ),
+          onLeave: (els) =>
+            gsap.to(els, { autoAlpha: 0, scale: 0.92, duration: 0.35, ease: ease.soft }),
+          onComplete: () => ScrollTrigger.refresh(),
+        });
+      }
+
+      const n = items.filter(show).length;
+      const singular: Record<string, string> = {
+        Weddings: 'wedding',
+        Portraits: 'portrait',
+        Families: 'family',
+        Events: 'event',
+      };
+      const what = category === 'All' ? 'photos' : `${singular[category]} photos`;
+      status.textContent = `Showing ${n} ${what}`;
+    }
+
+    filterBtns.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
+        applyFilter(btn.dataset.filter ?? 'All');
+      }),
+    );
+
+    /* ------------------------------------------------------------------
+       Lightbox
+       ------------------------------------------------------------------ */
+    const dialog = root.querySelector<HTMLDialogElement>('#lightbox')!;
+    const img = dialog.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const stage = dialog.querySelector<HTMLElement>('[data-lb-stage]')!;
+    const counter = dialog.querySelector<HTMLElement>('[data-lb-counter]')!;
+    const titleEl = dialog.querySelector<HTMLElement>('[data-lb-title]')!;
+    const categoryEl = dialog.querySelector<HTMLElement>('[data-lb-category]')!;
+    const lbStatus = dialog.querySelector<HTMLElement>('[data-lb-status]')!;
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-close]')!;
+
+    /** Indexes of the photos currently shown by the filter. */
+    let list: number[] = [];
+    let pos = 0;
+    let closing = false;
+    let token = 0; // ignores a slow image that finishes after a newer one
+
+    const visibleIndexes = () =>
+      items.filter((li) => !li.hidden).map((li) => Number(li.dataset.index));
+
+    /** CSS width the photo will be shown at, so the right file is chosen. */
+    function sizesFor(s: Slide): string {
+      const maxW = window.innerWidth * (window.innerWidth >= 768 ? 0.8 : 0.92);
+      const maxH = window.innerHeight * 0.72;
+      return `${Math.round(Math.min(maxW, (maxH * s.width) / s.height))}px`;
+    }
+
+    function preload(index: number): Promise<void> {
+      const s = slides[index];
+      const pre = new Image();
+      pre.sizes = sizesFor(s);
+      pre.srcset = s.srcset;
+      pre.src = s.src;
+      return pre.decode().catch(() => undefined);
+    }
+
+    async function show(nextPos: number, direction = 0): Promise<void> {
+      pos = (nextPos + list.length) % list.length;
+      const index = list[pos];
+      const s = slides[index];
+      const mine = ++token;
+
+      counter.textContent = `${String(pos + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`;
+      lbStatus.textContent = `Photo ${pos + 1} of ${list.length}: ${s.title}`;
+
+      const swap = () => {
+        img.sizes = sizesFor(s);
+        img.srcset = s.srcset;
+        img.src = s.src;
+        img.width = s.width;
+        img.height = s.height;
+        img.alt = s.alt;
+        titleEl.textContent = s.title;
+        categoryEl.textContent = s.category;
+      };
+
+      if (reduceMotion() || direction === 0) {
+        swap();
+      } else {
+        // Wait for the new photo so it never pops in half-loaded.
+        await Promise.all([
+          preload(index),
+          gsap.to(img, { autoAlpha: 0, x: -40 * direction, duration: 0.25, ease: ease.soft }),
+        ]);
+        if (mine !== token) return;
+        swap();
+        gsap.fromTo(
+          img,
+          { autoAlpha: 0, x: 40 * direction },
+          { autoAlpha: 1, x: 0, duration: 0.5, ease: ease.out },
+        );
+      }
+
+      // Get neighbours ready.
+      if (list.length > 1) {
+        void preload(list[(pos + 1) % list.length]);
+        void preload(list[(pos - 1 + list.length) % list.length]);
+      }
+    }
+
+    function open(index: number): void {
+      list = visibleIndexes();
+      const start = Math.max(0, list.indexOf(index));
+      void show(start);
+      dialog.showModal();
+      lockScroll(true);
+
+      // Opacity only (never visibility): a hidden dialog would drop focus.
+      if (reduceMotion()) {
+        gsap.fromTo(dialog, { opacity: 0 }, { opacity: 1, duration: duration.fast });
+      } else {
+        gsap
+          .timeline()
+          .fromTo(dialog, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: ease.soft })
+          .fromTo(
+            img,
+            { clipPath: 'inset(8% 8% 8% 8%)', scale: 1.04, autoAlpha: 1, x: 0 },
+            { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 0.9, ease: ease.out },
+            0.1,
+          );
+      }
+      closeBtn.focus();
+    }
+
+    function close(): void {
+      if (closing || !dialog.open) return;
+      closing = true;
+      gsap.killTweensOf([dialog, img]);
+      gsap.to(dialog, {
+        opacity: 0,
+        duration: reduceMotion() ? duration.fast : 0.3,
+        ease: ease.soft,
+        onComplete: () => dialog.close(),
+      });
+    }
+
+    // All clean-up lives in the `close` event so it also runs if the dialog
+    // is closed any other way.
+    dialog.addEventListener('close', () => {
+      closing = false;
+      gsap.set([dialog, img], { clearProps: 'all' });
+      lockScroll(false);
+      // Return focus to the tile of the photo that was last on screen.
+      const tile = root.querySelector<HTMLButtonElement>(`[data-open="${list[pos]}"]`);
+      tile?.focus({ preventScroll: false });
+      token++;
+    });
+
+    root
+      .querySelectorAll<HTMLButtonElement>('[data-open]')
+      .forEach((btn) => btn.addEventListener('click', () => open(Number(btn.dataset.open))));
+    closeBtn.addEventListener('click', close);
+    dialog
+      .querySelectorAll('[data-lb-prev]')
+      .forEach((b) => b.addEventListener('click', () => void show(pos - 1, -1)));
+    dialog
+      .querySelectorAll('[data-lb-next]')
+      .forEach((b) => b.addEventListener('click', () => void show(pos + 1, 1)));
+
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        void show(pos + 1, 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        void show(pos - 1, -1);
+      } else if (e.key === 'Escape') {
+        // Handle Esc ourselves (animated close). Chrome only lets `cancel`
+        // be cancelled once per user activation, so don't rely on it.
+        e.preventDefault();
+        close();
+      }
+    });
+    dialog.addEventListener('cancel', (e) => {
+      if (e.cancelable) e.preventDefault();
+      close();
+    });
+
+    // Clicking the dark area around the photo closes the viewer.
+    let swiped = false;
+    stage.addEventListener('click', (e) => {
+      if (swiped) {
+        swiped = false;
+        return;
+      }
+      if (e.target === stage || (e.target as HTMLElement).tagName === 'FIGURE') close();
+    });
+
+    // Swipe left/right on touch screens.
+    let startX = 0;
+    let startY = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      swiped = false;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    stage.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse') return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        swiped = true;
+        void show(dx < 0 ? pos + 1 : pos - 1, dx < 0 ? 1 : -1);
+      }
+    });
+  }
+</script>
