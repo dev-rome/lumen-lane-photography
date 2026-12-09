@@ -62,6 +62,9 @@ export function onMotion(setup: MotionSetup): void {
    data-reveal="image"  Image wrapper unmasks (clip-path wipe upward) and the
                         inner <img> settles from a slight zoom.
    data-reveal-delay="0.2"  Optional extra delay in seconds.
+   data-reveal-load     On a container (e.g. the hero): reveals inside it play
+                        on page load instead of waiting to be scrolled to, so
+                        nothing in the first screen stays hidden.
 
    Reduced motion: lines/images simply appear, fades use opacity only.
    --------------------------------------------------------------------------- */
@@ -70,7 +73,8 @@ function delayOf(el: Element): number {
 }
 
 function setupReveals({ reduceMotion }: MotionContext): void {
-  const trigger = (el: Element) => ({ trigger: el, start: 'top 85%', once: true });
+  const trigger = (el: Element) =>
+    el.closest('[data-reveal-load]') ? undefined : { trigger: el, start: 'top 85%', once: true };
 
   // ---- Lines ----
   gsap.utils.toArray<HTMLElement>('[data-reveal="lines"]').forEach((el) => {
@@ -109,7 +113,7 @@ function setupReveals({ reduceMotion }: MotionContext): void {
         y: 0,
         duration: reduceMotion ? duration.base : duration.slow,
         ease: ease.soft,
-        delay: delayOf(el),
+        delay: reduceMotion ? 0 : delayOf(el), // no waiting with reduced motion
         scrollTrigger: trigger(el),
       },
     );
