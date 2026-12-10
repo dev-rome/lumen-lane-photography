@@ -1,0 +1,160 @@
+---
+/**
+ * Footer: closing line + Book a Session, link columns, a large wordmark and
+ * the © line.
+ *
+ * Accessibility:
+ * - A top-level <footer> (outside <main>), so it is the page's one
+ *   "contentinfo" landmark.
+ * - Column titles are h2s, so screen-reader users can jump to them; the
+ *   links sit in a labelled <nav> (a second nav besides the header's).
+ * - Contact details are in <address>, the element for the site owner's
+ *   contact info.
+ * - Social links open in a new tab and say so (WCAG technique G201).
+ * - The big wordmark is decoration (the name is already in the © line), so
+ *   it is hidden from screen readers.
+ *
+ * Motion: the wordmark rises out of the bottom edge as the footer scrolls
+ * into view, tied to the scroll (scrubbed). Transform only; none with
+ * reduced motion.
+ */
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../data/site';
+
+const socialIcons = {
+  Instagram: 'instagram',
+  Pinterest: 'pinterest',
+  Facebook: 'facebook',
+} as const;
+
+const year = 2026;
+const colTitle = 'label mb-5 font-sans text-mist';
+const link =
+  'inline-flex min-h-11 items-center text-paper/90 transition-colors duration-300 hover:text-clay-soft';
+---
+
+<footer class="overflow-x-clip bg-ink pt-section text-paper" data-footer>
+  <div class="wrap">
+    <div class="grid gap-x-gutter gap-y-14 border-b border-line-dark pb-16 md:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <!-- Closing line -->
+      <div class="md:col-span-3 lg:col-span-1">
+        <p class="text-headline font-serif text-balance" data-reveal="lines">
+          Your story, <em class="text-clay-soft">beautifully kept.</em>
+        </p>
+        <div class="mt-8" data-reveal="fade" data-reveal-delay="0.15">
+          <Button href="#contact" variant="light">
+            Book a Session
+          </Button>
+        </div>
+      </div>
+
+      <!-- Explore -->
+      <nav aria-labelledby="footer-explore" data-reveal="fade" data-reveal-delay="0.1">
+        <h2 id="footer-explore" class={colTitle}>
+          Explore
+        </h2>
+        <ul role="list" class="grid text-small">
+          {site.nav.map((item) => (
+            <li>
+              <a href={item.href} class={link}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <!-- Contact -->
+      <div data-reveal="fade" data-reveal-delay="0.2">
+        <h2 class={colTitle}>Contact</h2>
+        <address class="grid text-small not-italic">
+          <a href={site.contact.phoneHref} class={link}>
+            {site.contact.phoneDisplay}
+          </a>
+          <a href={site.contact.emailHref} class={`${link} break-all`}>
+            {site.contact.email}
+          </a>
+          <span class="mt-2 text-mist">
+            {site.location.label}
+            <br />
+            Traveling within {site.travelRadiusMiles} miles
+          </span>
+        </address>
+      </div>
+
+      <!-- Follow -->
+      <div data-reveal="fade" data-reveal-delay="0.3">
+        <h2 class={colTitle}>Follow</h2>
+        <ul role="list" class="flex gap-3">
+          {site.social.map((s) => (
+            <li>
+              <a
+                href={s.href}
+                class="inline-flex size-12 items-center justify-center rounded-full border border-line-dark transition-colors duration-500 hover:border-paper hover:bg-paper hover:text-ink"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                <Icon name={socialIcons[s.label]} />
+                <span class="sr-only">{s.label} (opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Wordmark: decorative, rises from the bottom edge -->
+    <p
+      class="mt-10 overflow-hidden pb-[0.06em] text-center font-serif text-[clamp(3rem,21vw,22rem)] leading-[0.82] tracking-[-0.045em] whitespace-nowrap select-none"
+      aria-hidden="true"
+    >
+      <span class="inline-block" data-footer-word>
+        Lumen
+      </span>{' '}
+      <em class="inline-block text-clay-soft" data-footer-word>
+        Lane
+      </em>
+    </p>
+  </div>
+
+  <div class="wrap flex flex-wrap justify-between gap-x-8 gap-y-3 border-t border-line-dark py-6 label text-mist">
+    <p>
+      © {year} {site.name}. Sample website.
+    </p>
+    <p>{site.specialties.join(' · ')}</p>
+  </div>
+</footer>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+
+  // Wordmark rise: each word slides up out of the clipped line, tied to the
+  // scroll, with "Lane" a beat behind "Lumen". Scrubbed, so it settles back
+  // down if you scroll up. Transform only; skipped with reduced motion.
+  onMotion(({ gsap, reduceMotion }) => {
+    if (reduceMotion) return;
+    const footer = document.querySelector<HTMLElement>('[data-footer]');
+    const words = gsap.utils.toArray<HTMLElement>('[data-footer-word]');
+    if (!footer || !words.length) return;
+
+    gsap.fromTo(
+      words,
+      { yPercent: 100 },
+      {
+        yPercent: 0,
+        ease: 'none',
+        stagger: 0.15,
+        scrollTrigger: {
+          trigger: words[0].parentElement,
+          start: 'top bottom',
+          // The page ends here, so "bottom bottom" is the very end of the
+          // scroll; clamp keeps it reachable.
+          end: 'clamp(bottom bottom)',
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+        },
+      },
+    );
+  });
+</script>
