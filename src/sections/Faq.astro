@@ -1,0 +1,147 @@
+---
+/**
+ * FAQ: an accordion built on native <details>/<summary>.
+ *
+ * Why native: it opens with mouse, keyboard (Enter/Space) and touch, tells
+ * screen readers whether it's expanded, works without JavaScript, and
+ * browsers open it automatically when find-in-page (Ctrl/Cmd+F) matches a
+ * hidden answer.
+ *
+ * Accessibility:
+ * - Questions are plain text in <summary> (no heading inside): JAWS,
+ *   TalkBack and Safari expose summary as a button and drop nested headings.
+ * - The list is a group named by the section heading.
+ * - Several answers can be open at once (no exclusive `name`), so nobody
+ *   loses the answer they were reading.
+ * - No FAQPage JSON-LD: Google no longer shows FAQ rich results, so it would
+ *   add nothing.
+ *
+ * Motion (transform, opacity and clip-path only, never height):
+ * - Opening: the answer wipes open from the top while the questions below
+ *   glide down into place, in step, so the list looks like it slides open.
+ * - Closing: the same in reverse, then the answer is hidden.
+ * - The + turns into − (CSS rotate), and back as soon as closing starts.
+ * - Reduced motion or no JavaScript: answers open and close instantly.
+ */
+import { faqs } from '../data/faq';
+import { site } from '../data/site';
+---
+
+<section id="faq" aria-labelledby="faq-title" class="bg-linen py-section">
+  <div class="wrap grid gap-x-gutter gap-y-12 lg:grid-cols-12">
+    <!-- Head (stays in view beside the questions on desktop) -->
+    <div class="lg:sticky lg:top-32 lg:col-span-4 lg:self-start">
+      <p
+        class="label mb-6 flex items-center gap-3 text-stone before:h-px before:w-8 before:bg-current"
+        data-reveal="fade"
+      >
+        <span aria-hidden="true">(07)</span> FAQ
+      </p>
+      <h2 id="faq-title" class="mb-6 text-display" data-reveal="lines">
+        Good <em class="text-clay">questions</em>
+      </h2>
+      <p class="max-w-sm text-stone" data-reveal="fade" data-reveal-delay="0.1">
+        Can’t find your answer?{' '}
+        <a
+          href={site.contact.emailHref}
+          class="font-semibold text-ink underline decoration-clay underline-offset-4 transition-colors duration-300 hover:text-clay"
+        >
+          Email me
+        </a>{' '}
+        and I’ll reply within a day.
+      </p>
+    </div>
+
+    <!-- Questions -->
+    <div
+      role="group"
+      aria-labelledby="faq-title"
+      class="border-t border-line lg:col-span-7 lg:col-start-6"
+      data-reveal="fade"
+      data-reveal-delay="0.15"
+      data-faq
+    >
+      {faqs.map((faq, i) => (
+        <details class="group border-b border-line" open={i === 0}>
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-serif text-title transition-colors duration-300 hover:text-clay [&::-webkit-details-marker]:hidden">
+            {faq.question}
+            <span
+              aria-hidden="true"
+              class="relative size-10 flex-none rounded-full border border-line transition-colors duration-300 group-hover:border-clay"
+            >
+              <span class="absolute inset-x-[calc(50%-6px)] top-1/2 h-px bg-current" />
+              <span class="absolute inset-x-[calc(50%-6px)] top-1/2 h-px rotate-90 bg-current transition-transform duration-500 ease-out-expo group-[[open]:not([data-closing])]:rotate-0" />
+            </span>
+          </summary>
+          <div class="pr-4 pb-6 text-stone sm:pr-16" data-faq-answer>
+            <p>{faq.answer}</p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onMotion } from '../scripts/motion';
+  import { ease } from '../lib/motion';
+
+  onMotion(({ gsap, reduceMotion }) => {
+    const list = document.querySelector<HTMLElement>('[data-faq]');
+    if (!list || reduceMotion) return; // native instant toggle
+
+    const items = [...list.querySelectorAll<HTMLDetailsElement>('details')];
+    const duration = 0.6;
+    let running = false;
+
+    const onClick = (e: Event) => {
+      const details = (e.currentTarget as HTMLElement).parentElement as HTMLDetailsElement;
+      const answer = details.querySelector<HTMLElement>('[data-faq-answer]');
+      if (!answer) return;
+      e.preventDefault(); // we toggle `open` ourselves, around the animation
+      if (running) return;
+      running = true;
+
+      const below = items.slice(items.indexOf(details) + 1);
+      const done = () => {
+        gsap.set([answer, ...below], { clearProps: 'transform,opacity,clipPath' });
+        running = false;
+      };
+
+      if (!details.open) {
+        // Open first, then start everything below where it was before.
+        details.open = true;
+        const shift = answer.offsetHeight;
+        gsap
+          .timeline({ defaults: { duration, ease: ease.out }, onComplete: done })
+          .fromTo(below, { y: -shift }, { y: 0 }, 0)
+          .fromTo(
+            answer,
+            { clipPath: 'inset(0% 0% 100% 0%)', opacity: 0 },
+            { clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 },
+            0,
+          );
+      } else {
+        // Slide everything below up over the answer, then really close.
+        // data-closing turns the − back into + straight away.
+        details.dataset.closing = '';
+        const shift = answer.offsetHeight;
+        gsap
+          .timeline({
+            defaults: { duration: duration * 0.8, ease: ease.inOut },
+            onComplete: () => {
+              details.open = false;
+              delete details.dataset.closing;
+              done();
+            },
+          })
+          .to(below, { y: -shift }, 0)
+          .to(answer, { clipPath: 'inset(0% 0% 100% 0%)', opacity: 0 }, 0);
+      }
+    };
+
+    const summaries = items.map((d) => d.querySelector('summary')!);
+    summaries.forEach((s) => s.addEventListener('click', onClick));
+    return () => summaries.forEach((s) => s.removeEventListener('click', onClick));
+  });
+</script>
