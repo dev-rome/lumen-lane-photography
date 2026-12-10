@@ -79,6 +79,28 @@ export const photos = {
     height: 1125,
   },
 
+  // ---- Testimonial thumbnails: small square crops from each client's own
+  // session photos (the same shoots shown in Featured work and the gallery).
+  // Shown at 56px; 224px masters cover 2×–4× screens.
+  testimonialEmmaJames: {
+    src: unsplash('1608245536505-9bab008d00d3', 224, 224),
+    alt: 'Emma on her wedding day',
+    width: 224,
+    height: 224,
+  },
+  testimonialRivera: {
+    src: unsplash('1602255680702-c47261041a97', 224, 224),
+    alt: 'The Rivera family in a field at dusk',
+    width: 224,
+    height: 224,
+  },
+  testimonialPriya: {
+    src: unsplash('1773394187175-e7d70aa9a8d2', 224, 224),
+    alt: 'Priya in afternoon sunlight',
+    width: 224,
+    height: 224,
+  },
+
   // ---- About (original 1600 × 2191, cropped to 4:5 around the face) ----
   aboutPortrait: {
     src: unsplash('1512813498716-3e640fed3f39', 1600, 2000),
