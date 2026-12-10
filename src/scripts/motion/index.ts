@@ -61,12 +61,14 @@ export function onMotion(setup: MotionSetup): void {
    data-reveal="fade"   Fades and rises slightly.
    data-reveal="image"  Image wrapper unmasks (clip-path wipe upward) and the
                         inner <img> settles from a slight zoom.
+   data-reveal="rule"   A hairline draws from left to right (scaleX).
    data-reveal-delay="0.2"  Optional extra delay in seconds.
    data-reveal-load     On a container (e.g. the hero): reveals inside it play
                         on page load instead of waiting to be scrolled to, so
                         nothing in the first screen stays hidden.
 
-   Reduced motion: lines/images simply appear, fades use opacity only.
+   Reduced motion: lines/images simply appear, fades use opacity only,
+   rules are simply there.
    --------------------------------------------------------------------------- */
 function delayOf(el: Element): number {
   return Number((el as HTMLElement).dataset.revealDelay ?? 0);
@@ -124,6 +126,25 @@ function setupReveals({ reduceMotion }: MotionContext): void {
         duration: reduceMotion ? duration.base : duration.slow,
         ease: ease.soft,
         delay: reduceMotion ? 0 : delayOf(el), // no waiting with reduced motion
+        scrollTrigger: trigger(el),
+      },
+    );
+  });
+
+  // ---- Rule (hairline draws in) ----
+  gsap.utils.toArray<HTMLElement>('[data-reveal="rule"]').forEach((el) => {
+    if (reduceMotion) {
+      gsap.set(el, { autoAlpha: 1 });
+      return;
+    }
+    gsap.fromTo(
+      el,
+      { autoAlpha: 1, scaleX: 0, transformOrigin: '0% 50%' },
+      {
+        scaleX: 1,
+        duration: duration.reveal,
+        ease: ease.out,
+        delay: delayOf(el),
         scrollTrigger: trigger(el),
       },
     );

@@ -14,7 +14,8 @@
  *
  * Motion:
  * - Cards fade up in a short stagger (shared reveal).
- * - The hairline under each price draws from left to right afterwards.
+ * - The hairline under each price draws from left to right afterwards
+ *   (shared rule reveal).
  * - Reduced motion: cards fade in place, lines are simply there.
  */
 import Button from '../components/Button.astro';
@@ -84,7 +85,8 @@ import { site } from '../data/site';
                 pkg.featured ? 'bg-line-dark' : 'bg-line',
               ]}
               aria-hidden="true"
-              data-pkg-rule
+              data-reveal="rule"
+              data-reveal-delay={String(0.5 + i * 0.12)}
             />
 
             <ul role="list" class="mb-12 grid gap-3 text-small">
@@ -119,23 +121,3 @@ import { site } from '../data/site';
     </p>
   </div>
 </section>
-
-<script>
-  import { onMotion } from '../scripts/motion';
-  import { ease } from '../lib/motion';
-
-  // Price hairlines draw left to right once each card has faded in.
-  // Transform only (scaleX). Skipped with reduced motion: lines are just there.
-  onMotion(({ gsap, reduceMotion }) => {
-    if (reduceMotion) return;
-    gsap.utils.toArray<HTMLElement>('[data-packages] [data-pkg-rule]').forEach((rule, i) => {
-      gsap.from(rule, {
-        scaleX: 0,
-        duration: 1.2,
-        ease: ease.out,
-        delay: 0.5 + i * 0.12,
-        scrollTrigger: { trigger: rule.closest('article'), start: 'clamp(top 85%)', once: true },
-      });
-    });
-  });
-</script>
