@@ -20,7 +20,15 @@
  */
 import Button from '../components/Button.astro';
 import { eventsHourlyFrom, formatPrice, packages } from '../data/packages';
-import { site } from '../data/site';
+import { site, type Specialty } from '../data/site';
+
+// Inquiry form value each package's button pre-selects.
+const sessionFor: Record<Specialty, string> = {
+  Weddings: 'Wedding',
+  Portraits: 'Portrait',
+  Families: 'Family',
+  Events: 'Event',
+};
 ---
 
 <section id="packages" aria-labelledby="packages-title" class="py-section" data-packages>
@@ -104,6 +112,7 @@ import { site } from '../data/site';
 
             <Button
               href="#contact"
+              data-session={sessionFor[pkg.category]}
               variant={pkg.featured ? 'light' : 'ghost'}
               class="mt-auto w-full"
             >

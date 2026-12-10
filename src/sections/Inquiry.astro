@@ -1,0 +1,453 @@
+---
+/**
+ * Inquiry: contact details beside a Netlify form.
+ *
+ * Netlify Forms:
+ * - The form is plain HTML in the built page, so Netlify finds it at deploy
+ *   (form detection must be switched on once in the Netlify dashboard).
+ * - Without JavaScript it posts normally and lands on /thanks/.
+ * - With JavaScript it posts in the background (URL-encoded, as Netlify
+ *   requires) and shows the thank-you message in place.
+ * - Spam: a hidden honeypot field (bots fill it, people never see it), plus
+ *   Netlify's built-in spam filtering.
+ *
+ * Accessibility (WCAG 3.3.1, 3.3.2, 3.3.3, 4.1.3):
+ * - Every field has a visible label; required fields use `required`, so
+ *   screen readers say "required", and a visible * explained at the top.
+ * - Our own messages replace the browser's (novalidate). On submit, an error
+ *   summary appears at the top of the form and takes focus, with a link to
+ *   each problem; each field shows the same message, linked with
+ *   aria-describedby and marked aria-invalid.
+ * - After a failed submit, fields re-check as you fix them.
+ * - The thank-you message takes focus, so it's announced.
+ * - autocomplete on name, email and phone; inputs are 16px so iOS doesn't
+ *   zoom in; field borders are 5.3:1 (WCAG 1.4.11).
+ *
+ * The Packages buttons pre-select the matching session type.
+ */
+import { Picture } from 'astro:assets';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import { photos } from '../data/photos';
+import { site } from '../data/site';
+
+const { inquiryCouple: photo } = photos;
+
+const sessionTypes = ['Wedding', 'Portrait', 'Family', 'Event'];
+const sources = ['Instagram', 'Google', 'A friend', 'Venue or planner', 'Other'];
+
+const label = 'label flex gap-1';
+const control =
+  'min-h-12 w-full rounded-none border-0 border-b border-stone bg-transparent py-3 text-body text-ink transition-colors duration-300 placeholder:text-stone focus:border-clay aria-[invalid=true]:border-error';
+const errorText = 'text-small text-error';
+---
+
+<section id="contact" aria-labelledby="contact-title" class="py-section" data-inquiry>
+  <div class="wrap grid gap-x-gutter gap-y-16 lg:grid-cols-12">
+    <!-- Aside -->
+    <div class="lg:col-span-5">
+      <p
+        class="label mb-6 flex items-center gap-3 text-stone before:h-px before:w-8 before:bg-current"
+        data-reveal="fade"
+      >
+        <span aria-hidden="true">(08)</span> Inquire
+      </p>
+      <h2 id="contact-title" class="mb-6 text-display" data-reveal="lines">
+        Let’s make something <em class="text-clay">lasting</em>
+      </h2>
+      <p class="max-w-md text-stone" data-reveal="fade" data-reveal-delay="0.1">
+        Share a few details and I’ll reply within 24 hours with availability and a tailored quote.
+      </p>
+
+      <div class="mt-12 mb-8 aspect-[6/5] overflow-hidden bg-linen" data-reveal="image">
+        <Picture
+          src={photo.src}
+          alt={photo.alt}
+          width={photo.width}
+          height={photo.height}
+          formats={['avif', 'webp']}
+          fallbackFormat="jpg"
+          widths={[480, 720, 960, 1200, 1500]}
+          sizes="(min-width: 64rem) min(36vw, 34rem), calc(100vw - 2 * var(--spacing-gutter))"
+          pictureAttributes={{ class: 'block size-full' }}
+          class="photo-grade size-full object-cover"
+        />
+      </div>
+
+      <ul role="list" class="grid gap-3 text-small" data-reveal="fade">
+        <li>
+          <a
+            href={site.contact.phoneHref}
+            class="font-semibold underline decoration-transparent underline-offset-4 transition-colors duration-300 hover:decoration-clay"
+          >
+            {site.contact.phoneDisplay}
+          </a>
+        </li>
+        <li>
+          <a
+            href={site.contact.emailHref}
+            class="font-semibold underline decoration-transparent underline-offset-4 transition-colors duration-300 hover:decoration-clay"
+          >
+            {site.contact.email}
+          </a>
+        </li>
+        <li class="text-stone">
+          {site.location.label} · traveling within {site.travelRadiusMiles} miles
+        </li>
+      </ul>
+    </div>
+
+    <!-- Form -->
+    <div class="lg:col-span-6 lg:col-start-7" data-reveal="fade" data-reveal-delay="0.15">
+      <form
+        name="inquiry"
+        method="POST"
+        action="/thanks/"
+        data-netlify="true"
+        netlify-honeypot="bot-field"
+        novalidate
+        aria-describedby="form-required-note"
+        class="grid gap-x-6 gap-y-8 sm:grid-cols-2"
+        data-inquiry-form
+      >
+        <!-- Error summary (filled in by the script) -->
+        <div
+          class="hidden border-l-2 border-error bg-error/5 p-6 focus:outline-none sm:col-span-2"
+          tabindex="-1"
+          data-error-summary
+        >
+          <h3 class="mb-3 font-sans text-body font-semibold text-error">There is a problem</h3>
+          <ul role="list" class="grid gap-1 text-small" data-error-list></ul>
+        </div>
+
+        <p id="form-required-note" class="text-small text-stone sm:col-span-2">
+          Fields marked <span class="text-clay">*</span> are required.
+        </p>
+
+        <!-- Honeypot: hidden from people and assistive tech -->
+        <p class="hidden" aria-hidden="true">
+          <label>
+            Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off" />
+          </label>
+        </p>
+
+        <div class="flex flex-col gap-2">
+          <label for="f-name" class={label}>
+            Name{' '}
+            <span class="text-clay" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <input
+            id="f-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            aria-describedby="f-name-error"
+            data-error-empty="Enter your name"
+            class={control}
+          />
+          <p id="f-name-error" class={errorText} hidden></p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="f-email" class={label}>
+            Email{' '}
+            <span class="text-clay" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <input
+            id="f-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            spellcheck="false"
+            required
+            aria-describedby="f-email-error"
+            data-error-empty="Enter your email address"
+            data-error-invalid="Enter an email address like name@example.com"
+            class={control}
+          />
+          <p id="f-email-error" class={errorText} hidden></p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="f-phone" class={label}>
+            Phone
+          </label>
+          <input id="f-phone" name="phone" type="tel" autocomplete="tel" class={control} />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="f-session" class={label}>
+            Session type{' '}
+            <span class="text-clay" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <div class="relative">
+            <select
+              id="f-session"
+              name="session"
+              required
+              aria-describedby="f-session-error"
+              data-error-empty="Choose a session type"
+              class:list={[control, 'appearance-none pr-8']}
+            >
+              <option value="" selected disabled>
+                Choose one
+              </option>
+              {sessionTypes.map((type) => (
+                <option value={type}>{type}</option>
+              ))}
+            </select>
+            <Icon
+              name="chevron-down"
+              size={18}
+              class="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2"
+            />
+          </div>
+          <p id="f-session-error" class={errorText} hidden></p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="f-date" class={label}>
+            Preferred date
+          </label>
+          <input id="f-date" name="date" type="date" class={control} data-min-today />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="f-location" class={label}>
+            Location
+          </label>
+          <input
+            id="f-location"
+            name="location"
+            type="text"
+            placeholder="Venue or city"
+            class={control}
+          />
+        </div>
+
+        <div class="flex flex-col gap-2 sm:col-span-2">
+          <label for="f-source" class={label}>
+            How did you hear about me?
+          </label>
+          <div class="relative">
+            <select id="f-source" name="source" class:list={[control, 'appearance-none pr-8']}>
+              <option value="" selected>
+                Choose one
+              </option>
+              {sources.map((source) => (
+                <option value={source}>{source}</option>
+              ))}
+            </select>
+            <Icon
+              name="chevron-down"
+              size={18}
+              class="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 sm:col-span-2">
+          <label for="f-message" class={label}>
+            Tell me about your plans{' '}
+            <span class="text-clay" aria-hidden="true">
+              *
+            </span>
+          </label>
+          <textarea
+            id="f-message"
+            name="message"
+            rows="5"
+            required
+            placeholder="The day, the people, the feeling you want to remember…"
+            aria-describedby="f-message-error"
+            data-error-empty="Tell me a little about your plans"
+            class:list={[control, 'min-h-32 resize-y']}
+          ></textarea>
+          <p id="f-message-error" class={errorText} hidden></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-6 sm:col-span-2">
+          <p class="text-small text-stone">
+            I reply within 24 hours. Your details are only used to answer you.
+          </p>
+          <Button type="submit" data-submit>
+            <span data-submit-label>Send inquiry</span>
+          </Button>
+        </div>
+
+        <!-- Sending problem (filled in by the script) -->
+        <p class="text-small text-error sm:col-span-2" role="alert" data-send-error></p>
+      </form>
+
+      <!-- Thank-you message, shown in place of the form after sending -->
+      <div class="hidden border-t border-ink pt-8 focus:outline-none" tabindex="-1" data-thanks>
+        <h3 class="mb-4 text-headline">
+          Thank you<span data-thanks-name></span>
+        </h3>
+        <p class="max-w-md text-body-lg text-stone">
+          Your inquiry is on its way. I’ll reply within 24 hours at{' '}
+          <strong class="font-semibold text-ink" data-thanks-email></strong>. Talk soon!
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { site } from '../data/site';
+
+  const form = document.querySelector<HTMLFormElement>('[data-inquiry-form]');
+  if (form) setUpForm(form);
+
+  /** URL-encoded body for Netlify, always including the form's name. */
+  function encode(form: HTMLFormElement): string {
+    const body = new URLSearchParams();
+    new FormData(form).forEach((value, key) => body.append(key, String(value)));
+    body.set('form-name', form.getAttribute('name') ?? 'inquiry');
+    return body.toString();
+  }
+
+  function setUpForm(form: HTMLFormElement) {
+    const summary = form.querySelector<HTMLElement>('[data-error-summary]')!;
+    const summaryList = form.querySelector<HTMLElement>('[data-error-list]')!;
+    const sendError = form.querySelector<HTMLElement>('[data-send-error]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const thanks = document.querySelector<HTMLElement>('[data-thanks]')!;
+    const fields = [
+      ...form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        '[required]',
+      ),
+    ];
+    let submitted = false;
+    let sending = false;
+
+    // No past dates (set here, not at build time, so it's always today).
+    const date = form.querySelector<HTMLInputElement>('[data-min-today]');
+    if (date) {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      date.min = d.toISOString().slice(0, 10);
+    }
+
+    /** Our message for a field, or '' when it's fine. */
+    const messageFor = (field: (typeof fields)[number]) => {
+      if (!field.value.trim()) return field.dataset.errorEmpty ?? 'This field is required';
+      if (!field.checkValidity()) return field.dataset.errorInvalid ?? '';
+      return '';
+    };
+
+    const showFieldError = (field: (typeof fields)[number], message: string) => {
+      const error = document.getElementById(`${field.id}-error`);
+      if (!error) return;
+      error.textContent = message;
+      error.hidden = !message;
+      if (message) field.setAttribute('aria-invalid', 'true');
+      else field.removeAttribute('aria-invalid');
+    };
+
+    const validate = () => {
+      const problems = fields
+        .map((field) => ({ field, message: messageFor(field) }))
+        .filter((p) => p.message);
+      fields.forEach((f) => showFieldError(f, problems.find((p) => p.field === f)?.message ?? ''));
+      return problems;
+    };
+
+    const showSummary = (problems: ReturnType<typeof validate>, focus = true) => {
+      summaryList.replaceChildren(
+        ...problems.map(({ field, message }) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = `#${field.id}`;
+          a.textContent = message;
+          a.className = 'text-error underline underline-offset-4';
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            field.focus();
+          });
+          li.append(a);
+          return li;
+        }),
+      );
+      summary.classList.toggle('hidden', !problems.length);
+      if (problems.length && focus) summary.focus();
+    };
+
+    // After the first submit attempt, re-check each field as it's fixed.
+    fields.forEach((field) => {
+      const recheck = () => {
+        if (!submitted) return;
+        showFieldError(field, messageFor(field));
+        // Keep the summary in step (without moving focus).
+        showSummary(
+          fields.map((f) => ({ field: f, message: messageFor(f) })).filter((p) => p.message),
+          false,
+        );
+      };
+      field.addEventListener('blur', recheck);
+      field.addEventListener('input', () => {
+        if (field.getAttribute('aria-invalid')) recheck();
+      });
+      field.addEventListener('change', recheck);
+    });
+
+    // Packages buttons pre-select the session type.
+    document.querySelectorAll<HTMLElement>('[data-session]').forEach((link) => {
+      link.addEventListener('click', () => {
+        const select = form.querySelector<HTMLSelectElement>('#f-session');
+        if (!select) return;
+        select.value = link.dataset.session ?? '';
+        if (submitted) showFieldError(select, messageFor(select));
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (sending) return;
+      submitted = true;
+      sendError.textContent = '';
+
+      const problems = validate();
+      showSummary(problems);
+      if (problems.length) return;
+
+      sending = true;
+      submit.setAttribute('aria-disabled', 'true');
+      const label = submit.querySelector('[data-submit-label]');
+      const original = label?.textContent;
+      if (label) label.textContent = 'Sending…';
+
+      try {
+        const response = await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: encode(form),
+        });
+        if (!response.ok) throw new Error(String(response.status));
+
+        const data = new FormData(form);
+        const first = String(data.get('name') ?? '')
+          .trim()
+          .split(/\s+/)[0];
+        thanks.querySelector('[data-thanks-name]')!.textContent = first ? `, ${first}` : '';
+        thanks.querySelector('[data-thanks-email]')!.textContent = String(data.get('email'));
+        form.classList.add('hidden');
+        thanks.classList.remove('hidden');
+        thanks.focus();
+      } catch {
+        sendError.textContent = `Your inquiry didn’t send. Try again, or email ${site.contact.email} or call ${site.contact.phoneDisplay}.`;
+      } finally {
+        sending = false;
+        submit.removeAttribute('aria-disabled');
+        if (label && original) label.textContent = original;
+      }
+    });
+  }
+</script>

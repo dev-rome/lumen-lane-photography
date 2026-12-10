@@ -1,0 +1,40 @@
+---
+/**
+ * Inquiry received. Visitors only land here when the form is sent without
+ * JavaScript (with JavaScript the thank-you message appears in place).
+ * Kept out of search results and the sitemap.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Button from '../components/Button.astro';
+import Wordmark from '../components/Wordmark.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout title="Thank you" description="Your inquiry has been received." noindex>
+  <main id="main" class="flex min-h-svh flex-col bg-paper">
+    <header class="wrap py-6">
+      <Wordmark />
+    </header>
+    <div class="wrap flex flex-1 flex-col justify-center py-section">
+      <p class="label mb-6 flex items-center gap-3 text-stone before:h-px before:w-8 before:bg-current">
+        Inquiry received
+      </p>
+      <h1 class="mb-6 max-w-3xl text-display">
+        Thank you. <em class="text-clay">Talk soon.</em>
+      </h1>
+      <p class="mb-10 max-w-md text-body-lg text-stone">
+        Your inquiry is on its way. I’ll reply within 24 hours. In a hurry? Call
+        <a
+          href={site.contact.phoneHref}
+          class="font-semibold text-ink underline underline-offset-4"
+        >
+          {site.contact.phoneDisplay}
+        </a>
+        .
+      </p>
+      <Button href="/" variant="ghost" class="self-start">
+        Back to the site
+      </Button>
+    </div>
+  </main>
+</BaseLayout>

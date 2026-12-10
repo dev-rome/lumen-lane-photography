@@ -79,6 +79,15 @@ export const photos = {
     height: 1125,
   },
 
+  // ---- Inquiry (original is 2:3 portrait; cropped to 6:5, the tallest
+  // landscape frame that keeps the couple head to toe) ----
+  inquiryCouple: {
+    src: unsplash('1715285977619-6d9357168f46', 1500, 1250, { x: 0.48, y: 0.64 }),
+    alt: 'A couple stand close in a misty field, she in a green and magenta sari smiling up at him',
+    width: 1500,
+    height: 1250,
+  },
+
   // ---- Testimonial thumbnails: small square crops from each client's own
   // session photos (the same shoots shown in Featured work and the gallery).
   // Shown at 56px; 224px masters cover 2×–4× screens.

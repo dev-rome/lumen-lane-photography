@@ -47,5 +47,8 @@ export default defineConfig({
     plugins: [tailwindcss()],
   },
 
-  integrations: [sitemap()],
+  integrations: [
+    // The thank-you page is noindex, so keep it out of the sitemap too.
+    sitemap({ filter: (page) => !page.includes('/thanks') }),
+  ],
 });
