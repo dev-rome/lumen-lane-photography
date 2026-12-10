@@ -124,6 +124,9 @@ const errorText = 'text-small text-error';
           Fields marked <span class="text-clay">*</span> are required.
         </p>
 
+        <!-- Tells Netlify which form a plain (no-JS) submission belongs to. -->
+        <input type="hidden" name="form-name" value="inquiry" />
+
         <!-- Honeypot: hidden from people and assistive tech -->
         <p class="hidden" aria-hidden="true">
           <label>
