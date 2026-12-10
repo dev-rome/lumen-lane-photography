@@ -190,7 +190,7 @@ const socialIcons = {
 
 <script>
   import { gsap } from '../scripts/motion/gsap';
-  import { lockScroll, scrollToTarget } from '../scripts/motion/smooth-scroll';
+  import { focusTarget, lockScroll, scrollToTarget } from '../scripts/motion/smooth-scroll';
   import { duration, ease, stagger } from '../lib/motion';
 
   const header = document.getElementById('site-header') as HTMLElement;
@@ -322,9 +322,7 @@ const socialIcons = {
     const el = target ? document.querySelector<HTMLElement>(target) : null;
     if (el) {
       scrollToTarget(el);
-      // Move keyboard/screen-reader focus to the chosen section.
-      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
-      el.focus({ preventScroll: true });
+      focusTarget(el); // keyboard/screen-reader focus follows
       history.pushState(null, '', target);
     } else {
       openBtn.focus();

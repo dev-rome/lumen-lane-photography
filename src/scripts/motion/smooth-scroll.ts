@@ -16,6 +16,25 @@ let lenis: Lenis | null = null;
  * too, so there is one source of truth and no extra JS offset here.
  */
 
+/**
+ * Move keyboard and screen-reader focus to an in-page target (e.g. a section
+ * after a "#contact" link), the way a native anchor jump does. Lenis handles
+ * anchor clicks itself, so without this the next Tab would start from the
+ * link instead of the section.
+ */
+export function focusTarget(el: HTMLElement): void {
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+}
+
+function onAnchorClick(e: MouseEvent): void {
+  const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+  const id = link?.getAttribute('href')?.slice(1);
+  if (!id) return;
+  const el = document.getElementById(id);
+  if (el) focusTarget(el);
+}
+
 function tick(time: number): void {
   // GSAP's ticker gives seconds; Lenis expects milliseconds.
   lenis?.raf(time * 1000);
@@ -33,6 +52,7 @@ export function startSmoothScroll(): () => void {
   });
 
   lenis.on('scroll', ScrollTrigger.update);
+  document.addEventListener('click', onAnchorClick);
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0); // avoid jumps after a dropped frame
 
@@ -43,6 +63,7 @@ export function startSmoothScroll(): () => void {
 export function stopSmoothScroll(): void {
   if (!lenis) return;
   gsap.ticker.remove(tick);
+  document.removeEventListener('click', onAnchorClick);
   gsap.ticker.lagSmoothing(500, 33); // GSAP default
   lenis.destroy();
   lenis = null;

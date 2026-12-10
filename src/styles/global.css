@@ -164,6 +164,12 @@
     outline-offset: 3px;
   }
 
+  /* Sections that receive focus after an in-page link (tabindex="-1") are
+     not controls, so they don't get a ring around the whole section. */
+  section[tabindex='-1']:focus {
+    outline: none;
+  }
+
   /* On dark surfaces clay is only 2.7:1, below the 3:1 a focus ring needs
      (WCAG 1.4.11). Use the light accent there instead (7.7:1 on ink). */
   .bg-ink :focus-visible,
