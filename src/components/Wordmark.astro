@@ -2,6 +2,8 @@
 /**
  * "Lumen Lane / PHOTOGRAPHY" wordmark. Inherits the current text colour so it
  * works on light and dark backgrounds. Links to the top of the home page.
+ * The spoken name starts with the visible text ("Lumen Lane Photography,
+ * home"), so voice-control users can say what they see (WCAG 2.5.3).
  */
 import { site } from '../data/site';
 
@@ -13,15 +15,12 @@ interface Props {
 const { href = '/', class: className } = Astro.props;
 ---
 
-<a
-  href={href}
-  class:list={['group/wordmark inline-flex flex-col leading-none', className]}
-  aria-label={`${site.name}, home`}
->
+<a href={href} class:list={['group/wordmark inline-flex flex-col leading-none', className]}>
   <span class="font-serif text-[1.75rem] tracking-[-0.01em] whitespace-nowrap">
     {site.shortName}
   </span>
   <span class="mt-1.5 text-[0.625rem] font-semibold tracking-[0.32em] uppercase opacity-80">
     Photography
   </span>
+  <span class="sr-only">, home</span>
 </a>

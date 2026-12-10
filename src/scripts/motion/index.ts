@@ -98,6 +98,10 @@ function setupReveals({ reduceMotion }: MotionContext): void {
       type: 'lines',
       mask: 'lines',
       autoSplit: true, // re-split after fonts load / on resize
+      // Headings keep one spoken name (aria-label on the heading, split lines
+      // hidden). aria-label isn't allowed on a <p>, so paragraphs are left as
+      // they are: line wrappers don't change what a screen reader says.
+      aria: /^H[1-6]$/.test(el.tagName) ? 'auto' : 'none',
       onSplit: (self) => {
         // Display type has tight line-height, so a mask the height of the line
         // cuts off descenders (g, p, y). Extend each mask downward without

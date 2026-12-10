@@ -9,7 +9,8 @@
  *   instead of waiting for JavaScript.
  * - Chrome treats a full-viewport image as background, so the page's LCP is
  *   the largest hero TEXT. Text reveals therefore start early (≤ 0.6s) and
- *   overlap the photo opening, keeping LCP fast.
+ *   overlap the photo opening. The intro paragraph (LCP on phones) fades in
+ *   with CSS so it never waits for the motion script.
  *
  * Motion:
  * - CSS: aperture clip-path opens + image settles from a slight zoom.
@@ -91,11 +92,7 @@ const { hero, heroCard } = photos;
       </span>
     </h1>
 
-    <div
-      class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-6 xl:col-span-7 xl:row-start-2"
-      data-reveal="fade"
-      data-reveal-delay="0.55"
-    >
+    <div class="hero-intro mt-8 flex flex-wrap items-center gap-x-8 gap-y-6 xl:col-span-7 xl:row-start-2">
       <p class="max-w-[26rem] text-body-lg text-paper/90">
         Weddings, portraits, families and events, photographed with a quiet eye and a warm heart.
       </p>
@@ -171,6 +168,29 @@ const { hero, heroCard } = photos;
     }
     .hero :global(.hero-img) {
       animation: hero-zoom 2.8s var(--ease-out-expo) 0.15s both;
+    }
+    /* The intro paragraph is the largest text on phones, so it is the LCP
+       element there. A CSS fade starts on first paint instead of waiting for
+       the motion script, which cut mobile LCP in Lighthouse. */
+    .hero-intro {
+      animation: hero-intro 0.8s var(--ease-out-expo) 0.55s both;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-intro {
+      animation: hero-intro-fade 0.4s ease-out both;
+    }
+  }
+
+  @keyframes hero-intro {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+  @keyframes hero-intro-fade {
+    from {
+      opacity: 0;
     }
   }
 
