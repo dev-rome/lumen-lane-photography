@@ -164,6 +164,14 @@
     outline-offset: 3px;
   }
 
+  /* A date input's focus sits on its inner month/day/year parts, so the
+     input itself never matches :focus-visible. Ring it whenever it has focus. */
+  input[type='date']:focus,
+  input[type='date']:focus-within {
+    outline: 2px solid var(--color-clay);
+    outline-offset: 3px;
+  }
+
   /* Sections that receive focus after an in-page link (tabindex="-1") are
      not controls, so they don't get a ring around the whole section. */
   section[tabindex='-1']:focus {
